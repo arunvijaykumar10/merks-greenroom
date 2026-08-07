@@ -1,0 +1,18 @@
+# {{ ansible_managed }}
+# systemd-timesyncd configuration for AWS EC2 instances
+# This file configures time synchronization using AWS Time Sync Service
+
+[Time]
+# Primary NTP servers - AWS Time Sync Service (link-local, fastest)
+NTP={{ aws_ntp_servers | join(' ') }}
+
+# Fallback NTP servers - AWS public NTP pool
+FallbackNTP={{ fallback_ntp_servers | join(' ') }}
+
+# Use faster polling interval for better accuracy
+PollIntervalMinSec=32
+PollIntervalMaxSec=2048
+
+# Store time on disk to maintain time across reboots
+# This is especially important for AWS instances
+RootDistanceMaxSec=5

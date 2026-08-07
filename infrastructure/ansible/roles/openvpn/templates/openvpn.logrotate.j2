@@ -1,0 +1,42 @@
+# {{ ansible_managed }}
+# Logrotate configuration for OpenVPN logs
+
+{{ openvpn_log_dir }}/*.log {
+    # Rotate logs daily
+    daily
+
+    # Keep 30 days of logs
+    rotate 30
+
+    # Compress old logs to save space
+    compress
+    delaycompress
+
+    # Don't rotate if log is empty
+    notifempty
+
+    # Create new log file with proper permissions
+    create 644 {{ openvpn_user }} {{ openvpn_group }}
+
+    # Handle missing log files gracefully
+    missingok
+
+    # Rotate all files even if one is missing
+    sharedscripts
+
+    # Send SIGUSR1 to OpenVPN to reopen log files
+    postrotate
+        /bin/systemctl reload openvpn@{{ openvpn_server_name }} 2>/dev/null || true
+    endscript
+}
+
+# Status log rotation
+{{ openvpn_status_dir }}/openvpn-status.log {
+    daily
+    rotate 7
+    compress
+    delaycompress
+    notifempty
+    create 644 {{ openvpn_user }} {{ openvpn_group }}
+    missingok
+}

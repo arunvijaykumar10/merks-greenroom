@@ -1,0 +1,118 @@
+# OpenVPN Server Configuration
+# This file is managed by Ansible - Do not edit manually
+
+# Basic settings
+port {{ openvpn_port }}
+proto {{ openvpn_protocol }}
+dev {{ openvpn_dev }}
+
+# Certificates and keys
+ca {{ openvpn_key_dir }}/ca.crt
+cert {{ openvpn_key_dir }}/{{ openvpn_server_common_name }}.crt
+key {{ openvpn_key_dir }}/{{ openvpn_server_common_name }}.key
+dh {{ openvpn_key_dir }}/dh.pem
+
+# TLS authentication
+{% if openvpn_tls_auth %}
+tls-auth {{ openvpn_key_dir }}/ta.key 0
+{% endif %}
+
+# Network configuration
+server {{ openvpn_network }} {{ openvpn_netmask }}
+ifconfig-pool-persist /var/log/openvpn/ipp.txt
+
+# Client configuration
+{% if openvpn_client_to_client %}
+client-to-client
+{% endif %}
+
+{% if not openvpn_duplicate_cn %}
+duplicate-cn
+{% endif %}
+
+max-clients {{ openvpn_max_clients }}
+
+# Routing and gateway configuration
+{% if openvpn_redirect_gateway %}
+# Full tunneling - route all traffic through VPN
+push "redirect-gateway def1 bypass-dhcp"
+{% else %}
+# Split tunneling - only route specific networks through VPN
+{% endif %}
+
+# Push specific routes to clients (for split tunneling)
+{% for route in openvpn_push_routes %}
+push "route {{ route }}"
+{% endfor %}
+
+# Push VPN-specific routes (alternative route configuration)
+{% for route in openvpn_vpn_routes %}
+push "route {{ route }}"
+{% endfor %}
+
+# Split tunneling options
+{% if openvpn_split_tunneling and not openvpn_redirect_gateway %}
+# Client configuration for split tunneling
+push "route-delay 2"
+{% endif %}
+
+# DNS configuration for clients
+{% for dns in openvpn_push_dns %}
+push "dhcp-option DNS {{ dns }}"
+{% endfor %}
+
+# Push domain for internal hostname resolution
+{% if openvpn_push_domain is defined %}
+push "dhcp-option DOMAIN {{ openvpn_push_domain }}"
+{% endif %}
+
+# Additional DHCP options if configured (excluding DNS which is handled above)
+{% if openvpn_dhcp_options is defined %}
+{% for option in openvpn_dhcp_options %}
+{% if not option.startswith('DNS') and not option.startswith('DOMAIN') %}
+push "dhcp-option {{ option }}"
+{% endif %}
+{% endfor %}
+{% endif %}
+
+# Split tunneling configuration - domain already pushed above
+
+# Keep alive
+keepalive 10 120
+
+# Compression (disabled for security - compression can be exploited)
+{% if openvpn_compression and openvpn_compression != 'false' %}
+compress {{ openvpn_compression }}
+allow-compression yes
+{% else %}
+# Compression disabled for security
+{% endif %}
+
+# Security
+cipher {{ openvpn_cipher }}
+auth {{ openvpn_auth }}
+tls-version-min {{ openvpn_tls_version_min }}
+
+# User and group
+user {{ openvpn_user }}
+group {{ openvpn_group }}
+
+# Persistence
+persist-key
+persist-tun
+
+# Logging
+status {{ openvpn_status_file }}
+log {{ openvpn_log_file }}
+verb {{ openvpn_log_level }}
+
+# Mute repeated messages
+mute 20
+
+# Certificate revocation list
+{% if openvpn_crl_verify %}
+crl-verify {{ openvpn_key_dir }}/crl.pem
+{% endif %}
+
+# Explicit exit notify
+explicit-exit-notify 1

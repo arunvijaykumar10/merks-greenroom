@@ -1,0 +1,67 @@
+---
+# OpenVPN Server Configuration Tasks
+
+- name: Create OpenVPN server configuration
+  template:
+    src: server.conf.j2
+    dest: "{{ openvpn_base_dir }}/server.conf"
+    mode: '0644'
+    owner: root
+    group: root
+  notify: restart openvpn
+  become: true
+
+- name: Create symlink for service-specific configuration
+  file:
+    src: "{{ openvpn_base_dir }}/server.conf"
+    dest: "{{ openvpn_base_dir }}/{{ openvpn_server_name }}.conf"
+    state: link
+    force: true
+  become: true
+  notify: restart openvpn
+
+- name: Create systemd service override directory
+  file:
+    path: "/etc/systemd/system/openvpn@.service.d"
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+  become: true
+
+- name: Create systemd service override
+  template:
+    src: openvpn-server-override.conf.j2
+    dest: "/etc/systemd/system/openvpn@.service.d/override.conf"
+    mode: '0644'
+    owner: root
+    group: root
+  become: true
+  notify:
+    - reload systemd
+    - restart openvpn
+
+- name: Create OpenVPN environment file
+  template:
+    src: openvpn.env.j2
+    dest: "{{ openvpn_base_dir }}/server.env"
+    mode: '0644'
+    owner: root
+    group: root
+  notify: restart openvpn
+
+- name: Configure log rotation for OpenVPN
+  template:
+    src: openvpn.logrotate.j2
+    dest: "/etc/logrotate.d/openvpn"
+    mode: '0644'
+    owner: root
+    group: root
+
+- name: Set up OpenVPN status monitoring script
+  template:
+    src: openvpn-status.sh.j2
+    dest: "/usr/local/bin/openvpn-status.sh"
+    mode: '0755'
+    owner: root
+    group: root

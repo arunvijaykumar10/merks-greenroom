@@ -1,0 +1,40 @@
+---
+# Generate Client Certificate and Configuration
+# This file handles individual client certificate generation
+
+- name: Generate client certificate request
+  command: "{{ easyrsa_dir }}/easyrsa --batch gen-req {{ client }} nopass"
+  args:
+    chdir: "{{ easyrsa_dir }}"
+    creates: "{{ easyrsa_dir }}/pki/private/{{ client }}.key"
+  environment:
+    EASYRSA_REQ_CN: "{{ client }}"
+
+- name: Sign client certificate
+  command: "{{ easyrsa_dir }}/easyrsa --batch sign-req client {{ client }}"
+  args:
+    chdir: "{{ easyrsa_dir }}"
+    creates: "{{ easyrsa_dir }}/pki/issued/{{ client }}.crt"
+
+- name: Create client configuration file with split tunneling
+  template:
+    src: client-specific.ovpn.j2
+    dest: "{{ openvpn_base_dir }}/clients/{{ client }}.ovpn"
+    mode: '0644'
+    owner: root
+    group: root
+  vars:
+    client_name: "{{ client }}"
+
+- name: Display client configuration location
+  debug:
+    msg: |
+      Client certificate and configuration created:
+      - Certificate: {{ easyrsa_dir }}/pki/issued/{{ client }}.crt
+      - Private Key: {{ easyrsa_dir }}/pki/private/{{ client }}.key
+      - Config File: {{ openvpn_base_dir }}/clients/{{ client }}.ovpn
+
+      Split Tunneling: {{ 'Enabled' if openvpn_split_tunneling else 'Disabled' }}
+      Full Tunneling: {{ 'Enabled' if openvpn_redirect_gateway else 'Disabled' }}
+
+      Download the .ovpn file to your device and import into your OpenVPN client.

@@ -1,0 +1,104 @@
+---
+# OpenVPN Server Setup - Main Tasks
+
+- name: Include OS-specific variables
+  include_vars: "{{ ansible_os_family }}.yml"
+  when: ansible_os_family in ['Debian', 'RedHat']
+
+- name: Check if OpenVPN is enabled
+  fail:
+    msg: "OpenVPN is not enabled. Set openvpn_enabled: true to install."
+  when: not openvpn_enabled
+
+- name: Update package cache
+  apt:
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_os_family == "Debian"
+
+- name: Install OpenVPN packages
+  package:
+    name: "{{ openvpn_packages }}"
+    state: present
+
+- name: Create dedicated OpenVPN user and group
+  group:
+    name: "{{ openvpn_group }}"
+    state: present
+  become: true
+
+- name: Create dedicated OpenVPN user
+  user:
+    name: "{{ openvpn_user }}"
+    group: "{{ openvpn_group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/openvpn
+    create_home: false
+    comment: "OpenVPN daemon user"
+  become: true
+
+- name: Create OpenVPN directories (root owned)
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+  loop:
+    - "{{ openvpn_base_dir }}"
+  become: true
+
+- name: Create OpenVPN directories (openvpn owned)
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ openvpn_user }}"
+    group: "{{ openvpn_group }}"
+  loop:
+    - "{{ openvpn_key_dir }}"
+    - "{{ openvpn_log_dir }}"
+    - "/var/lib/openvpn"
+    - "/run/openvpn"
+  become: true
+
+- name: Ensure OpenVPN log files can be created
+  file:
+    path: "{{ item }}"
+    state: touch
+    owner: "{{ openvpn_user }}"
+    group: "{{ openvpn_group }}"
+    mode: '0644'
+  loop:
+    - "{{ openvpn_status_file }}"
+    - "{{ openvpn_log_file }}"
+  become: true
+
+- name: Include Easy-RSA setup tasks
+  include_tasks: easyrsa.yml
+
+- name: Include PKI setup tasks
+  include_tasks: pki.yml
+
+- name: Fix ownership of PKI certificates and keys
+  file:
+    path: "{{ openvpn_key_dir }}"
+    owner: "{{ openvpn_user }}"
+    group: "{{ openvpn_group }}"
+    mode: '0755'
+    recurse: true
+  become: true
+
+- name: Include server configuration tasks
+  include_tasks: server_config.yml
+
+- name: Include firewall configuration tasks
+  include_tasks: firewall.yml
+
+- name: Include service management tasks
+  include_tasks: service.yml
+
+- name: Include client management tasks
+  include_tasks: clients.yml
+  when: openvpn_clients is defined and openvpn_clients | length > 0

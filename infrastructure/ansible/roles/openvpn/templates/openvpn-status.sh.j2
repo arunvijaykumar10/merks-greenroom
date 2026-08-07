@@ -1,0 +1,96 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# OpenVPN Status Monitoring Script
+# This script provides status information about the OpenVPN server
+
+set -euo pipefail
+
+# Configuration
+OPENVPN_SERVICE="openvpn@{{ openvpn_server_name }}.service"
+STATUS_FILE="{{ openvpn_status_dir }}/openvpn-status.log"
+LOG_FILE="{{ openvpn_log_dir }}/openvpn.log"
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+echo -e "${BLUE}=== OpenVPN Server Status ===${NC}"
+echo "Server: {{ openvpn_server_name }}"
+echo "Port: {{ openvpn_port }}/{{ openvpn_protocol }}"
+echo "Network: {{ openvpn_network }}/{{ openvpn_netmask }}"
+echo ""
+
+# Check service status
+echo -e "${BLUE}=== Service Status ===${NC}"
+if systemctl is-active --quiet "$OPENVPN_SERVICE"; then
+    echo -e "Status: ${GREEN}RUNNING${NC}"
+    echo "Started: $(systemctl show -p ActiveEnterTimestamp --value "$OPENVPN_SERVICE")"
+else
+    echo -e "Status: ${RED}STOPPED${NC}"
+fi
+
+echo "Enabled: $(systemctl is-enabled "$OPENVPN_SERVICE" 2>/dev/null || echo 'unknown')"
+echo ""
+
+# Check listening ports
+echo -e "${BLUE}=== Network Status ===${NC}"
+if ss -ulnp | grep -q ":{{ openvpn_port }}"; then
+    echo -e "Port {{ openvpn_port }}/{{ openvpn_protocol }}: ${GREEN}LISTENING${NC}"
+else
+    echo -e "Port {{ openvpn_port }}/{{ openvpn_protocol }}: ${RED}NOT LISTENING${NC}"
+fi
+echo ""
+
+# Check connected clients
+echo -e "${BLUE}=== Connected Clients ===${NC}"
+if [[ -f "$STATUS_FILE" ]]; then
+    CLIENT_COUNT=$(grep "^CLIENT_LIST" "$STATUS_FILE" 2>/dev/null | wc -l || echo "0")
+    echo "Connected clients: $CLIENT_COUNT"
+
+    if [[ $CLIENT_COUNT -gt 0 ]]; then
+        echo "Client details:"
+        grep "^CLIENT_LIST" "$STATUS_FILE" | while IFS=',' read -r prefix name real_ip virtual_ip bytes_recv bytes_sent connected_since; do
+            echo "  - $name ($real_ip -> $virtual_ip)"
+        done
+    fi
+else
+    echo "Status file not found: $STATUS_FILE"
+fi
+echo ""
+
+# Check recent log entries
+echo -e "${BLUE}=== Recent Log Entries ===${NC}"
+if [[ -f "$LOG_FILE" ]]; then
+    echo "Last 5 log entries:"
+    tail -n 5 "$LOG_FILE" | while IFS= read -r line; do
+        echo "  $line"
+    done
+else
+    echo "Log file not found: $LOG_FILE"
+fi
+echo ""
+
+# Certificate status
+echo -e "${BLUE}=== Certificate Status ===${NC}"
+CA_CERT="/etc/openvpn/keys/ca.crt"
+SERVER_CERT="/etc/openvpn/keys/{{ openvpn_server_name }}.crt"
+
+if [[ -f "$CA_CERT" ]]; then
+    CA_EXPIRY=$(openssl x509 -in "$CA_CERT" -noout -enddate | cut -d= -f2)
+    echo "CA expires: $CA_EXPIRY"
+fi
+
+if [[ -f "$SERVER_CERT" ]]; then
+    SERVER_EXPIRY=$(openssl x509 -in "$SERVER_CERT" -noout -enddate | cut -d= -f2)
+    echo "Server cert expires: $SERVER_EXPIRY"
+fi
+
+echo ""
+echo -e "${BLUE}=== Quick Commands ===${NC}"
+echo "Start:   sudo systemctl start $OPENVPN_SERVICE"
+echo "Stop:    sudo systemctl stop $OPENVPN_SERVICE"
+echo "Restart: sudo systemctl restart $OPENVPN_SERVICE"
+echo "Logs:    sudo journalctl -u $OPENVPN_SERVICE -f"

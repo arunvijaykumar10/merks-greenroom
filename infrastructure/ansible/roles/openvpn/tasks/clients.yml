@@ -1,0 +1,125 @@
+---
+# tasks file for managing OpenVPN clients
+
+- name: Set local client config directory fact
+  set_fact:
+    local_client_config_dir: "{{ inventory_dir }}/../client_configs"
+  run_once: true
+
+- name: Ensure local directory exists for client configs
+  file:
+    path: "{{ local_client_config_dir }}"
+    state: directory
+  delegate_to: localhost
+  run_once: true
+  become: false
+
+- name: Find existing client certificates on the server
+  find:
+    paths: "{{ openvpn_key_dir }}"
+    patterns: "*.crt"
+    file_type: file
+  register: existing_certs_raw
+
+- name: Create a list of existing client names
+  set_fact:
+    existing_clients: "{{ existing_certs_raw.files | map(attribute='path') | map('basename') | map('replace', '.crt', '') | list }}"
+
+- name: Find existing client certificate requests on the server
+  find:
+    paths: "{{ easyrsa_dir }}/pki/reqs"
+    patterns: "*.req"
+    file_type: file
+  register: existing_reqs_raw
+
+- name: Create a list of clients with existing requests
+  set_fact:
+    existing_reqs: "{{ existing_reqs_raw.files | map(attribute='path') | map('basename') | map('replace', '.req', '') | list }}"
+
+- name: Generate client certificate and key for each developer
+  command:
+    cmd: >
+      bash -c
+      "source vars && ./easyrsa build-client-full {{ item }} nopass"
+    chdir: "{{ easyrsa_dir }}"
+  loop: "{{ openvpn_clients }}"
+  when:
+    - item not in existing_clients
+    - item not in existing_reqs
+  environment:
+    EASYRSA_BATCH: "true"
+
+- name: Revoke certificates for removed developers
+  command:
+    cmd: >
+      bash -c
+      "source vars && ./easyrsa revoke {{ item }}"
+    chdir: "{{ easyrsa_dir }}"
+  loop: "{{ existing_clients }}"
+  when:
+    - item not in openvpn_clients
+    - item != 'server' # Do not revoke the server cert
+    - item != 'ca' # Do not revoke the CA cert
+    - item != openvpn_server_name # Do not revoke the server cert by variable name
+  environment:
+    EASYRSA_BATCH: "true"
+  notify: generate new crl
+
+- name: Create temporary local directory for certs
+  file:
+    path: "/tmp/openvpn_certs_{{ inventory_hostname }}"
+    state: directory
+    mode: '0700'
+  delegate_to: localhost
+  run_once: true
+  become: false
+  check_mode: no
+
+- name: Fetch required certificates and keys
+  fetch:
+    src: "{{ item }}"
+    dest: "/tmp/openvpn_certs_{{ inventory_hostname }}/"
+    flat: yes
+  loop:
+    - "{{ easyrsa_dir }}/pki/ca.crt"
+    - "{{ openvpn_key_dir }}/ta.key"
+
+- name: Fetch client certificates (.crt)
+  fetch:
+    src: "{{ easyrsa_dir }}/pki/issued/{{ item }}.crt"
+    dest: "/tmp/openvpn_certs_{{ inventory_hostname }}/"
+    flat: yes
+  loop: "{{ openvpn_clients }}"
+  loop_control:
+    label: "{{ item }}.crt"
+
+- name: Fetch client keys (.key)
+  fetch:
+    src: "{{ easyrsa_dir }}/pki/private/{{ item }}.key"
+    dest: "/tmp/openvpn_certs_{{ inventory_hostname }}/"
+    flat: yes
+  loop: "{{ openvpn_clients }}"
+  loop_control:
+    label: "{{ item }}.key"
+
+- name: Create a unified .ovpn profile for each client locally
+  template:
+    src: client.ovpn.j2
+    dest: "{{ local_client_config_dir }}/{{ item }}.ovpn"
+  delegate_to: localhost
+  become: false
+  loop: "{{ openvpn_clients }}"
+  vars:
+    ca_content: "{{ lookup('file', '/tmp/openvpn_certs_' + inventory_hostname + '/ca.crt') }}"
+    cert_content: "{{ lookup('file', '/tmp/openvpn_certs_' + inventory_hostname + '/' + item + '.crt') }}"
+    key_content: "{{ lookup('file', '/tmp/openvpn_certs_' + inventory_hostname + '/' + item + '.key') }}"
+    tls_auth_content: "{{ lookup('file', '/tmp/openvpn_certs_' + inventory_hostname + '/ta.key') }}"
+
+- name: Clean up temporary local certs directory
+  file:
+    path: "/tmp/openvpn_certs_{{ inventory_hostname }}"
+    state: absent
+  delegate_to: localhost
+  run_once: true
+  become: false
+  check_mode: no

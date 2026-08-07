@@ -1,0 +1,58 @@
+Minimum Wages,,,,
+Job Title,Details,Weekly Minimum (Musical),Weekly Minimum (Dramatic),
+Actor (General Title),Allow optional Role Name (character name) entry,2717,2717,
+Star (Billing Term Only - Principal Actor minimum applies),"Clarify - not a pay category, billing only",2717,2717,
+Principal Actor,"Main category for minimums, increments",2717,2717,
+Chorus,Minimum applies to Chorus; Swing gets Swing increment,2717,2717,
+Swing,Minimum applies to Chorus; Swing gets Swing increment,2717,2717,
+General Understudy,Off-stage or on-stage understudy increments apply,2717,2717,
+Stage Manager (General Title),General Stage Manager title,2717,2717,
+Production Stage Manager,Separate minimum for Musical vs Dramatic,4464,3837,
+1st Assistant Stage Manager,Separate minimums for 1st and 2nd ASM,3526,3137,
+2nd Assistant Stage Manager,Separate minimums for 1st and 2nd ASM,2947,,
+,,,,
+,,,,
+Weekly Increments,,,,
+Type,Rule,Amount,Frequency,Units
+Principal Increment,,62,role,TRUE
+Chorus Part Increment,,25,week,
+Chorus Understudy Increment,,17.5,week,
+Swing Increment,6% of actor minimum,,week,
+General Understudy Increment,,62,role,TRUE
+Dance Captain Increment,20% of actor minimum,,week,
+Assistant Dance Captain Increment,10% of actor minimum,,week,
+Fight Captain Increment,,100,week,
+Partial Swing Increment,,20,week,
+Rehearsal Overtime Rate,,46,hour,TRUE
+Media Fee,,67.93,week,
+Term Contract,,212,week,
+,,,,
+,,,,
+,,,,
+Non-Weekly Compensation,,,,
+Type,Rule,Amount,Frequency,Units
+Understudy Performance Bump,1/8th of own salary per performance,,Per role,TRUE
+Set Moves fee,,8,Per role,TRUE
+Emergency Chorus Understudy Assignment,,17,Per role,TRUE
+Tech Bump,1/6th of own salary,,Per role,TRUE
+,,,,
+,,,,
+,,,,
+Employer Fringes,,,,
+Type,Rule,Amount,Frequency,Units
+Health,,$175,week,
+Pension,"6% of weekly salary (cap $7,500)",,week,
+401K,1% employer,,week,
+,,,,
+,,,,
+,,,,
+Deductions,,,,
+Type,Rule,Amount,Frequency,Units
+Dues,2.5% of gross pre-tax salary,,week,
+401K,3% employee,,week,
+,,,,
+,,,,
+,,,,
+Leave Policies,,,,
+Sick Leave,Personal Days,Bereavement Leave,,
+"1 performance per 4 weeks, capped","2 unpaid/year, 3rd after 26 weeks",Up to 3 paid days (1/8th salary per missed performance),,

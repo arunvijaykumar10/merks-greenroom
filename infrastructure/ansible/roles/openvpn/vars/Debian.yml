@@ -1,0 +1,34 @@
+---
+# Debian/Ubuntu specific variables for OpenVPN
+
+# Package information
+openvpn_package: "openvpn"
+easy_rsa_package: "easy-rsa"
+
+# Service information
+openvpn_service: "openvpn"
+openvpn_service_template: "openvpn@"
+
+# Paths
+openvpn_config_dir: "/etc/openvpn"
+openvpn_server_config_dir: "/etc/openvpn/server"
+openvpn_client_config_dir: "/etc/openvpn/client"
+openvpn_log_dir: "/var/log/openvpn"
+openvpn_status_dir: "/var/log/openvpn"
+
+# Easy-RSA paths (align with defaults/main.yml)
+easyrsa_dir: "/etc/openvpn/easy-rsa"
+easyrsa_pki_dir: "/etc/openvpn/easy-rsa/pki"
+
+# User and group (dedicated openvpn user for security)
+openvpn_user: "openvpn"
+openvpn_group: "openvpn"
+
+# Additional Debian/Ubuntu specific packages
+additional_packages:
+  - "iptables-persistent"
+  - "netfilter-persistent"
+
+# System configuration
+ip_forward_file: "/etc/sysctl.conf"
+ufw_available: true

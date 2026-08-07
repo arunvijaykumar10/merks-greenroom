@@ -1,0 +1,36 @@
+{
+  "name": "cognito-pre-signup",
+  "version": "1.0.0",
+  "description": "Cognito pre-signup trigger that handles duplicate email cleanup",
+  "main": "src/index.py",
+  "scripts": {
+    "clean": "rm -rf ./dist ../../build/fn-auth-pre-signup.zip",
+    "build": "rm -rf ./dist && mkdir -p ./dist && pip install -r requirements.txt -t ./dist --upgrade --quiet && cp src/index.py ./dist/",
+    "package": "mkdir -p ../../build && (cd dist && zip -r ../../../build/fn-auth-pre-signup.zip .)",
+    "deploy": "aws lambda update-function-code --function-name cognito-pre-signup --zip-file fileb://../../build/fn-auth-pre-signup.zip",
+    "test": "python -m pytest tests/ -v --cov=src --cov-report=xml --cov-report=html",
+    "lint": "ruff check .",
+    "lint:fix": "ruff check . --fix",
+    "format": "ruff format .",
+    "format:check": "ruff format . --check",
+    "quality": "npm run format:check && npm run lint",
+    "quality:fix": "npm run format && npm run lint:fix",
+    "dev:install": "pip install -e .[dev]",
+    "dev:setup": "pip install -r requirements.txt && pip install -r requirements-dev.txt"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "files": [
+    "src/",
+    "requirements.txt",
+    "Dockerfile"
+  ],
+  "keywords": [
+    "lambda",
+    "cognito",
+    "authentication",
+    "aws"
+  ],
+  "author": "Track C Payroll",
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,67 @@
+---
+# Time synchronization configuration tasks
+
+- name: Check if systemd-timesyncd is available
+  service_facts:
+
+- name: Display time sync status
+  debug:
+    msg: |
+      Time synchronization setup:
+      - Service: {{ time_sync_service }}
+      - Primary NTP: {{ aws_ntp_servers[0] }} (AWS Time Sync)
+      - Fallback servers: {{ fallback_ntp_servers | length }} configured
+      - Chrony available: {{ 'chrony.service' in services }}
+
+- name: Ensure chrony package is installed
+  apt:
+    name: chrony
+    state: present
+  become: true
+
+- name: Stop and disable ntp if installed (conflicts with chrony)
+  service:
+    name: ntp
+    state: stopped
+    enabled: false
+  become: true
+  failed_when: false  # Don't fail if ntp service doesn't exist
+
+- name: Stop and disable systemd-timesyncd if installed (conflicts with chrony)
+  service:
+    name: systemd-timesyncd
+    state: stopped
+    enabled: false
+  become: true
+  failed_when: false  # Don't fail if systemd-timesyncd service doesn't exist
+
+- name: Configure chrony with AWS NTP servers
+  template:
+    src: chrony.conf.j2
+    dest: /etc/chrony/chrony.conf
+    backup: true
+    mode: '0644'
+  become: true
+  notify: restart time sync service
+
+- name: Enable and start chrony service
+  service:
+    name: "{{ time_sync_service }}"
+    state: started
+    enabled: true
+  become: true
+
+- name: Force time synchronization
+  command: timedatectl set-ntp true
+  become: true
+  changed_when: false
+
+- name: Check time synchronization status
+  command: timedatectl status
+  register: time_status
+  become: true
+  changed_when: false
+
+- name: Display time synchronization status
+  debug:
+    var: time_status.stdout_lines

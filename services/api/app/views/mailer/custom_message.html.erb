@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= @email_title %></title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+    <h2 style="color: #2c3e50; margin-top: 0;"><%= @header_title %></h2>
+  </div>
+
+  <div style="background-color: white; padding: 20px; border-radius: 8px; border: 1px solid #e9ecef;">
+    <div style="white-space: pre-wrap; margin-bottom: 20px;">
+<%= @custom_message %>
+    </div>
+
+    <hr style="border: none; border-top: 1px solid #e9ecef; margin: 20px 0;">
+
+    <p style="color: #6c757d; font-size: 14px; margin-bottom: 0;">
+      Best regards,<br>
+      <strong>Greenroom Team</strong>
+    </p>
+  </div>
+
+  <div style="margin-top: 20px; padding: 15px; background-color: #f8f9fa; border-radius: 8px; font-size: 12px; color: #6c757d;">
+    <p style="margin: 0;">
+      This email was sent via Greenroom. If you have any questions, please contact your administrator.
+    </p>
+  </div>
+</body>
+</html>

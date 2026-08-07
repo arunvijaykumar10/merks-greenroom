@@ -1,0 +1,18 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# IPTables startup script for OpenVPN server
+# This script restores iptables rules from the rules file
+
+set -euo pipefail
+
+# Restore iptables rules from file
+if [ -f /etc/iptables/rules.v4 ]; then
+    echo "Restoring iptables rules for OpenVPN..."
+    iptables-restore < /etc/iptables/rules.v4
+    echo "IPTables rules restored successfully"
+else
+    echo "ERROR: /etc/iptables/rules.v4 not found!"
+    exit 1
+fi
+
+echo "IPTables configuration completed successfully"

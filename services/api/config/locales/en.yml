@@ -1,0 +1,4 @@
+en:
+  company:
+    setup_required: "Please complete your company setup."
+    selection_required: "Please select a company to proceed."

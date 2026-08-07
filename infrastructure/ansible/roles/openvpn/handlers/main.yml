@@ -1,0 +1,48 @@
+---
+# OpenVPN Role Handlers
+
+- name: restart openvpn
+  systemd:
+    name: "{{ openvpn_service_name }}"
+    state: restarted
+    daemon_reload: true
+  become: true
+  listen: "restart openvpn"
+
+- name: reload openvpn
+  systemd:
+    name: "{{ openvpn_service_name }}"
+    state: reloaded
+  become: true
+  listen: "reload openvpn"
+
+- name: reload systemd
+  systemd:
+    daemon_reload: true
+  become: true
+  listen: "reload systemd"
+
+- name: restart iptables
+  command: iptables-restore /etc/iptables/rules.v4
+  become: true
+  listen: "restart iptables"
+
+- name: generate new crl
+  command:
+    cmd: >
+      bash -c
+      "source vars && ./easyrsa gen-crl"
+    chdir: "{{ easyrsa_dir }}"
+  environment:
+    EASYRSA_BATCH: "true"
+  notify: copy new crl
+
+- name: copy new crl
+  copy:
+    src: "{{ easyrsa_dir }}/pki/crl.pem"
+    dest: "{{ openvpn_key_dir }}/crl.pem"
+    owner: "{{ openvpn_user }}"
+    group: "{{ openvpn_group }}"
+    mode: '0644'
+    remote_src: yes
+  notify: reload openvpn

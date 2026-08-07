@@ -1,0 +1,59 @@
+---
+# Easy-RSA Setup Tasks
+
+- name: Check if Easy-RSA is already installed
+  stat:
+    path: "{{ easyrsa_dir }}/easyrsa"
+  register: easyrsa_installed
+
+- name: Download Easy-RSA
+  get_url:
+    url: "{{ easyrsa_url }}"
+    dest: "/tmp/EasyRSA-{{ easyrsa_version }}.tgz"
+    mode: '0644'
+  when: not easyrsa_installed.stat.exists
+
+- name: Ensure OpenVPN directory exists for Easy-RSA extraction
+  file:
+    path: "/etc/openvpn"
+    state: directory
+    mode: '0755'
+  become: true
+  when: not easyrsa_installed.stat.exists
+
+- name: Extract Easy-RSA
+  unarchive:
+    src: "/tmp/EasyRSA-{{ easyrsa_version }}.tgz"
+    dest: "/etc/openvpn"
+    remote_src: true
+    creates: "/etc/openvpn/EasyRSA-{{ easyrsa_version }}"
+  become: true
+  when: not easyrsa_installed.stat.exists
+
+- name: Rename Easy-RSA directory
+  command: mv "/etc/openvpn/EasyRSA-{{ easyrsa_version }}" "{{ easyrsa_dir }}"
+  become: true
+  when: not easyrsa_installed.stat.exists
+
+- name: Set Easy-RSA permissions
+  file:
+    path: "{{ easyrsa_dir }}"
+    mode: '0755'
+    recurse: true
+    owner: root
+    group: root
+  become: true
+
+- name: Create Easy-RSA vars file
+  template:
+    src: vars.j2
+    dest: "{{ easyrsa_dir }}/vars"
+    mode: '0644'
+    owner: root
+    group: root
+  notify: restart openvpn
+
+- name: Make easyrsa executable
+  file:
+    path: "{{ easyrsa_dir }}/easyrsa"
+    mode: '0755'

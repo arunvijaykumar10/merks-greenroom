@@ -1,0 +1,31 @@
+default: &default
+  adapter: postgresql
+  encoding: utf8
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  host: <%= ENV.fetch('GR_API_DATABASE_HOST', "localhost") %>
+  port: <%= ENV.fetch('GR_API_DATABASE_PORT', "5432") %>
+  username: <%= ENV.fetch('GR_API_DATABASE_USER', "postgres") %>
+  password: <%= ENV.fetch('GR_API_DATABASE_PASSWORD') %>
+
+
+docker_dev:
+  <<: *default
+  database: <%= ENV.fetch('GR_API_DATABASE_NAME') { raise 'GR_API_DATABASE_NAME not configured for docker_dev' } %>
+  host: <%= ENV.fetch('GR_API_DATABASE_HOST') { raise 'GR_API_DATABASE_HOST not configured for docker_dev' } %>
+  port: <%= ENV.fetch('GR_API_DATABASE_PORT', "5432") %>
+  username: <%= ENV.fetch('GR_API_DATABASE_USER') { raise 'GR_API_DATABASE_USER not configured for docker_dev' } %>
+  password: <%= ENV.fetch('GR_API_DATABASE_PASSWORD') { raise 'GR_API_DATABASE_PASSWORD not configured for docker_dev' } %>
+
+development:
+  <<: *default
+  database: gr_api_development
+
+test:
+  <<: *default
+  database: gr_api_test
+
+# Production database configuration
+# All values inherited from default except database name which is required
+production:
+  <<: *default
+  database: <%= ENV.fetch('GR_API_DATABASE_NAME') %>

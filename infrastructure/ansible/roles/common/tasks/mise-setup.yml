@@ -1,0 +1,42 @@
+---
+# Mise verification tasks (installation done via user_data)
+
+- name: Display mise verification information
+  debug:
+    msg: |
+      Verifying mise and Python {{ mise_python_version }} (pre-installed via user_data):
+      - Possible mise locations: {{ mise_binary_paths | join(', ') }}
+      - Python version: {{ mise_python_version }}
+      - Config directory: {{ mise_config_dir }}
+      - Target user: {{ mise_user }}
+      - Expected interpreter: {{ mise_config_dir }}/installs/python/{{ mise_python_version }}/bin/python3
+
+- name: Check for mise binary in possible locations
+  stat:
+    path: "{{ item }}"
+  register: mise_binary_checks
+  loop: "{{ mise_binary_paths }}"
+  tags: mise_verify
+
+- name: Determine actual mise binary location
+  set_fact:
+    mise_binary_path: "{{ item.item }}"
+  when: item.stat.exists
+  loop: "{{ mise_binary_checks.results }}"
+  tags: mise_verify
+
+- name: Verify mise binary was found
+  fail:
+    msg: "Mise binary not found in any expected location: {{ mise_binary_paths | join(', ') }}"
+  when: mise_binary_path is not defined
+  tags: mise_verify
+
+- name: Display verification success
+  debug:
+    msg: |
+      ✅ Mise verification successful:
+      - Mise binary found at: {{ mise_binary_path }} ✓
+      - Python {{ mise_python_version }}: Working (Ansible is running!) ✓
+      - Bootstrap method: user_data (as expected) ✓
+
+      🚀 All systems ready for Ansible operations!

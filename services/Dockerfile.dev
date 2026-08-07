@@ -1,0 +1,53 @@
+ARG RUBY_VERSION=3.4.5
+FROM ruby:$RUBY_VERSION
+
+# Environment variables
+ENV CFLAGS="-O0" \
+    BUNDLE_FORCE_RUBY_PLATFORM=true \
+    DEBIAN_FRONTEND=noninteractive
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    autoconf \
+    automake \
+    build-essential \
+    ca-certificates \
+    curl \
+    git \
+    gnupg \
+    libffi-dev \
+    libpq5 \
+    libssl-dev \
+    libtool \
+    libvips-dev \
+    libvips-tools \
+    libxml2-dev \
+    libxslt-dev \
+    pkg-config \
+    procps \
+    postgresql-client \
+    zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Update RubyGems and install Bundler
+RUN gem update --system && \
+    gem install bundler
+
+# Set working directory using build argument
+ARG APP_DIR
+WORKDIR /app/api/$APP_DIR
+
+# Copy Gemfile and Gemfile.lock
+COPY $APP_DIR/Gemfile ./
+
+# Install application dependencies
+RUN bundle install
+
+# Set useful aliases
+RUN echo "alias be='bundle exec'" >> $HOME/.bashrc && \
+    echo "alias bi='bundle install'" >> $HOME/.bashrc && \
+    echo "alias logs='tail -f log/docker_dev.log'" >> $HOME/.bashrc && \
+    echo "alias debug='be rdbg -a'" >> $HOME/.bashrc
+
+# Expose port
+EXPOSE 80

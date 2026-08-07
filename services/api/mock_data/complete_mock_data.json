@@ -1,0 +1,258 @@
+{
+  "companies": [
+    {
+      "tenant_code": "ACC-MOCK-THT001",
+      "name": "Complete Theater Company",
+      "code": "CTC-001",
+      "company_type": "Theater Production",
+      "fein": "12-3456789",
+      "nys_no": "NYS123456",
+      "phone": "+1234567890",
+      "signature_type": "single",
+      "owner_email": "sarah.johnson@mock-theater.com",
+      "completion_status": "complete",
+      "review_status": "not_submitted",
+      "review_notes": "",
+      "owner_profile": {
+        "user_profile": {
+          "first_name": "Sarah",
+          "last_name": "Johnson",
+          "email": "sarah.johnson@mock-theater.com",
+          "phone_no": "+1234567890",
+          "password": "MockPass123!",
+          "super_admin": false,
+          "active": true
+        },
+        "role": "General Manager"
+      },
+      "bank_config": {
+        "bank_name": "Mock National Bank",
+        "routing_number_ach": "123456789",
+        "routing_number_wire": "123456780",
+        "account_number": "9876543210",
+        "account_type": "checking",
+        "active": true,
+        "authorized": true,
+        "approved": true
+      },
+      "payroll_config": {
+        "frequency": "weekly",
+        "period": "friday",
+        "start_date": "2025-01-01",
+        "check_start_number": 1001,
+        "active": true,
+        "approved": true
+      },
+      "union_config": {
+        "union_type": "non-union",
+        "union_name": "Actors' Equity Association",
+        "agreement_type": "29_hour_reading",
+        "active": true,
+        "approved": true
+      },
+      "addresses": [
+        {
+          "address_type": "primary",
+          "address_line_1": "123 Broadway Street",
+          "address_line_2": "Suite 456",
+          "city": "New York",
+          "state": "NY",
+          "zip_code": "10001",
+          "country": "US",
+          "active_from": "2025-01-01T00:00:00Z"
+        }
+      ],
+      "signatures": {
+        "primary_signature": {
+          "file_name": "primary_signature.png",
+          "content_type": "image/png",
+          "file_data": "base64_encoded_signature_data"
+        }
+      }
+    },
+    {
+      "tenant_code": "ACC-MOCK-THT001",
+      "name": "Partial Theater Company",
+      "code": "PTC-001",
+      "company_type": "Theater Production",
+      "fein": "98-7654321",
+      "nys_no": "NYS987654",
+      "phone": "+1234567892",
+      "signature_type": "single",
+      "owner_email": "mike.wilson@mock-theater.com",
+      "completion_status": "partial",
+      "review_status": "not_submitted",
+      "review_notes": "",
+      "owner_profile": {
+        "user_profile": {
+          "first_name": "Mike",
+          "last_name": "Wilson",
+          "email": "mike.wilson@mock-theater.com",
+          "phone_no": "+1234567892",
+          "password": "MockPass123!",
+          "super_admin": false,
+          "active": true
+        },
+        "role": "General Manager"
+      },
+      "bank_config": {
+        "bank_name": "Partial Bank",
+        "routing_number_ach": "987654321",
+        "routing_number_wire": "987654320",
+        "account_number": "1234567890",
+        "account_type": "savings",
+        "active": true,
+        "authorized": true,
+        "approved": true
+      },
+      "payroll_config": {
+        "frequency": "bi-weekly",
+        "period": "friday",
+        "start_date": "2025-01-01",
+        "check_start_number": 2001,
+        "active": true,
+        "approved": true
+      }
+    },
+    {
+      "tenant_code": "ACC-MOCK-THT001",
+      "name": "Rejected Theater Company",
+      "code": "RTC-001",
+      "company_type": "Theater Production",
+      "fein": "11-2233445",
+      "nys_no": "NYS112233",
+      "phone": "+1234567894",
+      "signature_type": "single",
+      "owner_email": "david.clark@mock-theater.com",
+      "completion_status": "complete",
+      "review_status": "rejected",
+      "review_notes": "Bank routing number verification failed. Please provide correct routing numbers and resubmit.",
+      "owner_profile": {
+        "user_profile": {
+          "first_name": "David",
+          "last_name": "Clark",
+          "email": "david.clark@mock-theater.com",
+          "phone_no": "+1234567894",
+          "password": "MockPass123!",
+          "super_admin": false,
+          "active": true
+        },
+        "role": "General Manager"
+      },
+      "bank_config": {
+        "bank_name": "Rejected Bank",
+        "routing_number_ach": "111222333",
+        "routing_number_wire": "111222334",
+        "account_number": "5555666677",
+        "account_type": "checking",
+        "active": true,
+        "authorized": true,
+        "approved": true
+      },
+      "payroll_config": {
+        "frequency": "weekly",
+        "period": "friday",
+        "start_date": "2025-01-01",
+        "check_start_number": 3001,
+        "active": true,
+        "approved": true
+      },
+      "union_config": {
+        "union_type": "non-union",
+        "union_name": "Stage Workers Union",
+        "agreement_type": "29_hour_reading",
+        "active": true,
+        "approved": true
+      },
+      "addresses": [
+        {
+          "address_type": "primary",
+          "address_line_1": "456 Theater Ave",
+          "address_line_2": "Floor 3",
+          "city": "New York",
+          "state": "NY",
+          "zip_code": "10002",
+          "country": "US",
+          "active_from": "2025-01-01T00:00:00Z"
+        }
+      ],
+      "signatures": {
+        "primary_signature": {
+          "file_name": "primary_signature.png",
+          "content_type": "image/png",
+          "file_data": "base64_encoded_signature_data"
+        }
+      }
+    },
+    {
+      "tenant_code": "ACC-MOCK-THT001",
+      "name": "Approved Theater Company",
+      "code": "ATC-001",
+      "company_type": "Theater Production",
+      "fein": "55-6677889",
+      "nys_no": "NYS556677",
+      "phone": "+1234567896",
+      "signature_type": "single",
+      "owner_email": "rachel.green@mock-theater.com",
+      "completion_status": "complete",
+      "review_status": "approved",
+      "review_notes": "All documentation verified. Company approved for operations.",
+      "owner_profile": {
+        "user_profile": {
+          "first_name": "Rachel",
+          "last_name": "Green",
+          "email": "rachel.green@mock-theater.com",
+          "phone_no": "+1234567896",
+          "password": "MockPass123!",
+          "super_admin": false,
+          "active": true
+        },
+        "role": "General Manager"
+      },
+      "bank_config": {
+        "bank_name": "Approved Bank",
+        "routing_number_ach": "555666777",
+        "routing_number_wire": "555666778",
+        "account_number": "9999888877",
+        "account_type": "checking",
+        "active": true,
+        "authorized": true,
+        "approved": true
+      },
+      "payroll_config": {
+        "frequency": "weekly",
+        "period": "friday",
+        "start_date": "2025-01-01",
+        "check_start_number": 4001,
+        "active": true,
+        "approved": true
+      },
+      "union_config": {
+        "union_type": "non-union",
+        "union_name": "Independent Theater Alliance",
+        "agreement_type": null,
+        "active": true,
+        "approved": true
+      },
+      "addresses": [
+        {
+          "address_type": "primary",
+          "address_line_1": "789 Success Blvd",
+          "address_line_2": "Suite 100",
+          "city": "New York",
+          "state": "NY",
+          "zip_code": "10003",
+          "country": "US",
+          "active_from": "2025-01-01T00:00:00Z"
+        }
+      ],
+      "signatures": {
+        "primary_signature": {
+          "file_name": "primary_signature.png",
+          "content_type": "image/png",
+          "file_data": "base64_encoded_signature_data"
+        }
+      }
+    }
+  ]
+}

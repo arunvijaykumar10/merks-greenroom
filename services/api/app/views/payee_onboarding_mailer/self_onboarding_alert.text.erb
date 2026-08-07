@@ -1,0 +1,35 @@
+Action Required: Complete Your Onboarding - <%= @company_name %>
+
+Hello <%= @payee_name %>,
+
+You've been added as a <%= @payee.payee_type.humanize.downcase %> for <%= @company_name %>. To begin receiving payments, please complete your onboarding process.
+
+What you need to complete:
+<% case @payee.payee_type %>
+<% when "employee" %>
+- Personal information and contact details
+- Tax information (W-4 form)
+- Employment eligibility verification (I-9 form)
+- Payment method setup
+- Upload validation documents
+<% when "loanout" %>
+- Business information
+- Tax information (W-9 form)
+- Payment method setup
+<% else %>
+- Contact information
+- Tax information (W-9 form)
+- Payment method setup
+<% end %>
+
+Complete your onboarding here: <%= @onboarding_url %>
+
+IMPORTANT: Please complete your onboarding within 7 days to avoid any delays in payment processing.
+
+If you have any questions or need assistance, please contact your HR representative or reply to this email.
+
+Thank you,
+<%= @company_name %> Team
+
+---
+This is an automated message. Please do not reply directly to this email.

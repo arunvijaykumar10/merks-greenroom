@@ -1,0 +1,22 @@
+# Easy-RSA Variables Configuration
+# This file is managed by Ansible - Do not edit manually
+
+# X.509 Subject fields
+export EASYRSA_REQ_COUNTRY="{{ openvpn_key_country }}"
+export EASYRSA_REQ_PROVINCE="{{ openvpn_key_province }}"
+export EASYRSA_REQ_CITY="{{ openvpn_key_city }}"
+export EASYRSA_REQ_ORG="{{ openvpn_key_org }}"
+export EASYRSA_REQ_EMAIL="{{ openvpn_key_email }}"
+export EASYRSA_REQ_OU="{{ openvpn_key_ou }}"
+
+# Key sizes
+export EASYRSA_KEY_SIZE={{ openvpn_key_size }}
+export EASYRSA_CA_EXPIRE={{ openvpn_ca_expire }}
+export EASYRSA_CERT_EXPIRE={{ openvpn_key_expire }}
+export EASYRSA_CRL_DAYS={{ openvpn_crl_days }}
+
+# Certificate digest
+export EASYRSA_DIGEST="sha256"
+
+# Batch mode (no user interaction)
+export EASYRSA_BATCH="yes"

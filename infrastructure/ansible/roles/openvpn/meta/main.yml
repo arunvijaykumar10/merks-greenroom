@@ -1,0 +1,28 @@
+---
+galaxy_info:
+  role_name: openvpn
+  author: "DevOps Team"
+  description: "OpenVPN server configuration for secure remote access"
+  company: "Tabletop Labs"
+  license: "MIT"
+  min_ansible_version: "2.9"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - focal
+        - jammy
+    - name: Debian
+      versions:
+        - bullseye
+        - bookworm
+  galaxy_tags:
+    - vpn
+    - openvpn
+    - security
+    - networking
+
+dependencies: []
+
+collections:
+  - ansible.posix
+  - community.general

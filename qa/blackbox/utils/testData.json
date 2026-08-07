@@ -1,0 +1,9 @@
+{
+  "superAdmin": {
+    "username": "admin@example.com",
+    "password": "password123"
+  },
+  "testCompany": {
+    "name": "Test Company"
+  }
+}

@@ -1,0 +1,34 @@
+Onboarding Complete - Welcome to <%= @company_name %>!
+
+Hello <%= @payee_name %>,
+
+Great news! Your onboarding process has been completed successfully. You are now set up as a <%= @payee.payee_type.humanize.downcase %> and ready to receive payments.
+
+ONBOARDING COMPLETE ✓
+
+All required information and documents have been processed:
+<% case @payee.payee_type %>
+<% when "employee" %>
+- Personal information verified
+- Tax forms (W-4, I-9) processed
+- Payment method configured
+- Validation documents approved
+<% when "loanout" %>
+- Business information verified
+- Tax forms (W-9) processed
+- Payment method configured
+<% else %>
+- Contact information verified
+- Tax forms (W-9) processed
+- Payment method configured
+<% end %>
+
+Next Steps: You will receive payment notifications and updates via email. Please keep your contact information current.
+
+If you have any questions about your setup or need to update your information, please contact your HR representative.
+
+Welcome aboard!
+<%= @company_name %> Team
+
+---
+This is an automated message. Please do not reply directly to this email.

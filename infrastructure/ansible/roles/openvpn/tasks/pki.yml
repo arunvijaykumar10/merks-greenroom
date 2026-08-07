@@ -1,0 +1,106 @@
+---
+# PKI (Public Key Infrastructure) Setup Tasks
+
+- name: Check if PKI is already initialized
+  stat:
+    path: "{{ easyrsa_dir }}/pki"
+  register: pki_initialized
+
+- name: Initialize PKI
+  command: "{{ easyrsa_dir }}/easyrsa init-pki"
+  args:
+    chdir: "{{ easyrsa_dir }}"
+    creates: "{{ easyrsa_dir }}/pki"
+  when: not pki_initialized.stat.exists
+
+- name: Check if CA exists
+  stat:
+    path: "{{ easyrsa_dir }}/pki/ca.crt"
+  register: ca_exists
+
+- name: Build CA
+  command: "{{ easyrsa_dir }}/easyrsa --batch build-ca nopass"
+  args:
+    chdir: "{{ easyrsa_dir }}"
+    creates: "{{ easyrsa_dir }}/pki/ca.crt"
+  when: not ca_exists.stat.exists
+  environment:
+    EASYRSA_REQ_CN: "{{ openvpn_server_common_name }}-ca"
+
+- name: Check if server key exists
+  stat:
+    path: "{{ easyrsa_dir }}/pki/private/{{ openvpn_server_common_name }}.key"
+  register: server_key_exists
+
+- name: Generate server key and certificate request
+  command: "{{ easyrsa_dir }}/easyrsa --batch gen-req {{ openvpn_server_common_name }} nopass"
+  args:
+    chdir: "{{ easyrsa_dir }}"
+    creates: "{{ easyrsa_dir }}/pki/private/{{ openvpn_server_common_name }}.key"
+  when: not server_key_exists.stat.exists
+  environment:
+    EASYRSA_REQ_CN: "{{ openvpn_server_common_name }}"
+
+- name: Check if server certificate exists
+  stat:
+    path: "{{ easyrsa_dir }}/pki/issued/{{ openvpn_server_common_name }}.crt"
+  register: server_cert_exists
+
+- name: Sign server certificate
+  command: "{{ easyrsa_dir }}/easyrsa --batch sign-req server {{ openvpn_server_common_name }}"
+  args:
+    chdir: "{{ easyrsa_dir }}"
+    creates: "{{ easyrsa_dir }}/pki/issued/{{ openvpn_server_common_name }}.crt"
+  when: not server_cert_exists.stat.exists
+
+- name: Check if DH params exist
+  stat:
+    path: "{{ easyrsa_dir }}/pki/dh.pem"
+  register: dh_exists
+
+- name: Generate DH parameters
+  command: "{{ easyrsa_dir }}/easyrsa gen-dh"
+  args:
+    chdir: "{{ easyrsa_dir }}"
+    creates: "{{ easyrsa_dir }}/pki/dh.pem"
+  when: not dh_exists.stat.exists
+
+- name: Check if TLS auth key exists
+  stat:
+    path: "{{ openvpn_key_dir }}/ta.key"
+  register: tls_auth_exists
+
+- name: Generate TLS auth key
+  command: openvpn --genkey --secret "{{ openvpn_key_dir }}/ta.key"
+  when: not tls_auth_exists.stat.exists and openvpn_tls_auth
+
+- name: Copy certificates to OpenVPN directory
+  copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    remote_src: true
+    mode: "{{ item.mode }}"
+    owner: root
+    group: root
+  loop:
+    - { src: "{{ easyrsa_dir }}/pki/ca.crt", dest: "{{ openvpn_key_dir }}/ca.crt", mode: "0644" }
+    - { src: "{{ easyrsa_dir }}/pki/issued/{{ openvpn_server_common_name }}.crt", dest: "{{ openvpn_key_dir }}/{{ openvpn_server_common_name }}.crt", mode: "0644" }
+    - { src: "{{ easyrsa_dir }}/pki/private/{{ openvpn_server_common_name }}.key", dest: "{{ openvpn_key_dir }}/{{ openvpn_server_common_name }}.key", mode: "0600" }
+    - { src: "{{ easyrsa_dir }}/pki/dh.pem", dest: "{{ openvpn_key_dir }}/dh.pem", mode: "0644" }
+  notify: restart openvpn
+
+- name: Generate CRL (Certificate Revocation List)
+  command: "{{ easyrsa_dir }}/easyrsa gen-crl"
+  args:
+    chdir: "{{ easyrsa_dir }}"
+    creates: "{{ easyrsa_dir }}/pki/crl.pem"
+
+- name: Copy CRL to OpenVPN directory
+  copy:
+    src: "{{ easyrsa_dir }}/pki/crl.pem"
+    dest: "{{ openvpn_key_dir }}/crl.pem"
+    remote_src: true
+    mode: '0644'
+    owner: root
+    group: root
+  notify: restart openvpn

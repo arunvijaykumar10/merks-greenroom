@@ -1,0 +1,20 @@
+[tools]
+node = "25.2.1"
+ruby = "3.4.5"
+python = "latest"
+pnpm = "10.26.0"
+[env]
+# Ansible configuration (relative to project root)
+ANSIBLE_CONFIG = "infrastructure/ansible/ansible.cfg"
+
+# Ansible output format (replaces deprecated community.general.yaml callback)
+ANSIBLE_STDOUT_CALLBACK = "default"
+ANSIBLE_RESULT_FORMAT = "yaml"
+
+# Python/pip configuration
+PIP_REQUIRE_VIRTUALENV = "false"
+
+# macOS compatibility - prevent fork issues with Objective-C libraries
+OBJC_DISABLE_INITIALIZE_FORK_SAFETY = "YES"
+
+# Note: Ansible, ansible-lint, yamllint, and boto3 are installed via pip3 in setup script

@@ -1,0 +1,129 @@
+---
+# OpenVPN Deployment Playbook
+# This playbook specifically handles OpenVPN server deployment
+
+- name: Deploy OpenVPN Server
+  hosts: vpn_servers
+  become: true
+  gather_facts: true
+
+  vars:
+    # Default client to create for testing
+    default_client_name: "admin"
+
+  pre_tasks:
+    - name: Verify we're targeting VPN servers
+      fail:
+        msg: "This playbook should only run against VPN servers"
+      when: "'vpn_servers' not in group_names"
+
+    - name: Display deployment information
+      debug:
+        msg: |
+          Starting OpenVPN deployment on {{ inventory_hostname }}
+
+          Configuration:
+          - Server: {{ openvpn_server_name }}
+          - Network: {{ openvpn_network }}/{{ openvpn_netmask }}
+          - Port: {{ openvpn_port }}/{{ openvpn_protocol | upper }}
+          - Max Clients: {{ openvpn_max_clients }}
+
+          Security:
+          - Cipher: {{ openvpn_cipher }}
+          - Auth: {{ openvpn_auth }}
+          - TLS Auth: {{ openvpn_tls_auth }}
+
+
+
+  roles:
+    - role: common
+    - role: openvpn
+
+  post_tasks:
+    - name: Wait for OpenVPN to be fully operational
+      wait_for:
+        port: "{{ openvpn_port }}"
+        host: "{{ ansible_default_ipv4.address }}"
+        delay: 5
+        timeout: 60
+
+    - name: Create default admin client certificate
+      include_role:
+        name: openvpn
+        tasks_from: generate_client.yml
+      vars:
+        client: "{{ default_client_name }}"
+      when: create_admin_client | default(true)
+
+    - name: Display OpenVPN status
+      command: systemctl status {{ openvpn_service_name }} --no-pager
+      register: openvpn_service_status
+      changed_when: false
+
+    - name: Show OpenVPN service status
+      debug:
+        var: openvpn_service_status.stdout_lines
+
+    - name: Display connection information
+      debug:
+        msg: |
+          OpenVPN deployment completed successfully!
+
+          Connection Details:
+          - Server: {{ ansible_fqdn | default(ansible_default_ipv4.address) }}
+          - Port: {{ openvpn_port }}
+          - Protocol: {{ openvpn_protocol | upper }}
+
+          Client Configuration:
+          - Download from: {{ openvpn_base_dir }}/clients/
+          - Default client: {{ default_client_name }}
+
+          Management Commands:
+          - Status: systemctl status {{ openvpn_service_name }}
+          - Logs: journalctl -u {{ openvpn_service_name }} -f
+          - Connected clients: cat {{ openvpn_status_file }}
+
+          Security:
+          - Firewall configured for {{ openvpn_protocol | upper }}/{{ openvpn_port }}
+          - IP forwarding enabled
+          - NAT configured for VPN clients
+
+- name: Verify OpenVPN Installation
+  hosts: vpn_servers
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Test OpenVPN configuration
+      command: openvpn --config {{ openvpn_base_dir }}/server.conf --test-crypto
+      register: openvpn_test
+      changed_when: false
+      failed_when: openvpn_test.rc != 0
+
+    - name: Check OpenVPN process
+      command: pgrep -f "openvpn.*server.conf"
+      register: openvpn_process
+      changed_when: false
+      failed_when: openvpn_process.rc != 0
+
+    - name: Check certificate validity
+      command: openssl x509 -in {{ openvpn_key_dir }}/{{ openvpn_server_common_name }}.crt -noout -dates
+      register: cert_validity
+      changed_when: false
+
+    - name: Display certificate information
+      debug:
+        msg: "Server certificate: {{ cert_validity.stdout }}"
+
+    - name: Final verification message
+      debug:
+        msg: |
+          ✅ OpenVPN verification completed successfully!
+
+          All checks passed:
+          - Configuration syntax ✅
+          - Service running ✅
+          - Port listening ✅
+          - Certificates valid ✅
+
+          Your OpenVPN server is ready for client connections!

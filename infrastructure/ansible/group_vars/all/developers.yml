@@ -1,0 +1,14 @@
+---
+# List of developers who require OpenVPN client certificates.
+# Ansible will use this list to generate, revoke, and manage client profiles.
+#
+# To add a new user:
+#   - Add their username (e.g., "new_developer") to the list.
+#
+# To remove a user:
+#   - Remove their username from the list. Ansible will revoke their certificate.
+
+openvpn_clients:
+  - mps
+  - santosh
+  - michael

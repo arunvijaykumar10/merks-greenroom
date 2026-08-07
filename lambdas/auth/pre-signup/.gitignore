@@ -1,0 +1,29 @@
+# Build and deployment
+dist/
+build/
+*.zip
+
+# Coverage reports
+coverage.xml
+htmlcov/
+.coverage
+.pytest_cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

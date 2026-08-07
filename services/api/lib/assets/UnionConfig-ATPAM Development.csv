@@ -1,0 +1,22 @@
+Minimum Wages,,,,
+Job Title,Weekly Minimum,,,
+Company Manager,1200,,,
+,,,,
+,,,,
+Employer Fringes,,,,
+Type,Rule,Amount,Frequency,Units
+Health,,$235,week,
+Pension,8% (Salary + Vacation),,week,
+Annuity ,10.5% (Salary + Vacation),,week,
+,,,,
+,,,,
+Deductions,,,,
+Type,Rule,Amount,Frequency,Units
+Dues,3.75% (Salary + Vacation),,week,
+,,,,
+,,,,
+,,,,
+,,,,
+Salary Adjustments,,,,
+Type,Rule,Amount,Frequency,Units
+Vacation,8.50%,,week,

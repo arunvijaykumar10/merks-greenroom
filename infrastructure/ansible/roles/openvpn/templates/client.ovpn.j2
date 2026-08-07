@@ -1,0 +1,39 @@
+# {{ ansible_managed }}
+# OpenVPN Client Configuration for {{ item }}
+
+client
+dev tun
+proto {{ openvpn_protocol }}
+
+# Replace with your server's public DNS name or IP address
+remote {{ ansible_host_alias | default(ansible_fqdn, true) | default(ansible_default_ipv4.address, true) }} {{ openvpn_port }}
+
+resolv-retry infinite
+nobind
+persist-key
+persist-tun
+
+# DNS Configuration - Server will push DNS settings
+
+# Security Settings
+remote-cert-tls server
+cipher {{ openvpn_cipher }}
+auth {{ openvpn_auth }}
+verb 3
+
+<ca>
+{{ ca_content }}
+</ca>
+
+<cert>
+{{ cert_content }}
+</cert>
+
+<key>
+{{ key_content }}
+</key>
+
+<tls-auth>
+{{ tls_auth_content }}
+</tls-auth>
+key-direction 1

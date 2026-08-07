@@ -1,0 +1,83 @@
+---
+# Site-wide Ansible Playbook
+# This playbook configures all servers in the infrastructure
+
+- name: Configure common settings for all servers
+  hosts: all
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Wait for server to be ready
+      wait_for_connection:
+        timeout: 300
+        delay: 5
+
+    - name: Update package cache
+      apt:
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+
+  roles:
+    - role: common
+      when: common_setup_enabled | default(true)
+
+- name: Configure VPN servers
+  hosts: vpn_servers
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: openvpn
+      when: openvpn_enabled | default(true)
+
+  post_tasks:
+    - name: Display OpenVPN connection information
+      debug:
+        msg: |
+          OpenVPN server has been configured successfully!
+
+          Server Details:
+          - Server: {{ ansible_fqdn | default(ansible_default_ipv4.address) }}
+          - Port: {{ openvpn_port }}
+          - Protocol: {{ openvpn_protocol | upper }}
+
+          Next steps:
+          1. Generate client certificates
+          2. Download client configuration files
+          3. Connect using OpenVPN client
+
+          Status check: systemctl status {{ openvpn_service_name }}
+          Logs: journalctl -u {{ openvpn_service_name }} -f
+
+    - name: Verify OpenVPN service is running
+      systemd:
+        name: "{{ openvpn_service_name }}"
+      register: openvpn_status
+
+    - name: Display OpenVPN status
+      debug:
+        msg: "✅ OpenVPN service ({{ openvpn_service_name }}) is {{ openvpn_status.status.ActiveState }}"
+      when: openvpn_status is defined
+
+- name: Verify common services are running
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Check critical services status
+      systemd:
+        name: "{{ item }}"
+      register: service_status
+      loop:
+        - ssh
+        - chrony
+      when: ansible_os_family == "Debian"
+
+    - name: Display service status
+      debug:
+        msg: "✅ {{ item.item }} service is {{ item.status.ActiveState }}"
+      loop: "{{ service_status.results }}"
+      when: service_status is defined and service_status.results is defined

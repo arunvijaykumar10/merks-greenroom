@@ -1,0 +1,14 @@
+---
+- name: Manage OpenVPN Client Certificates
+  hosts: vpn_servers
+  become: true
+  gather_facts: false
+
+  vars_files:
+    - ../group_vars/all/developers.yml
+
+  tasks:
+    - name: Include client management tasks
+      include_role:
+        name: openvpn
+        tasks_from: clients

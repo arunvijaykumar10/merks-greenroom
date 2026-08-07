@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+# SystemD service override for OpenVPN server
+# This configures the OpenVPN server service with proper dependencies and restart behavior
+
+[Unit]
+Description=OpenVPN server for {{ openvpn_server_name }}
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Restart the service automatically if it fails
+Restart=always
+RestartSec=30
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=32768
+
+# Security settings (let OpenVPN handle user dropping)
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectSystem=false
+ReadWritePaths=/var/log/openvpn /var/lib/openvpn /etc/openvpn
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,60 @@
+---
+- name: Test OpenVPN Configuration Fix
+  hosts: vpn_servers
+  gather_facts: true
+  become: true
+
+  tasks:
+    - name: Regenerate OpenVPN server configuration with compression fix
+      template:
+        src: roles/openvpn/templates/server.conf.j2
+        dest: "/etc/openvpn/server.conf"
+        mode: '0644'
+        owner: root
+        group: root
+        backup: true
+      notify: restart openvpn
+
+    - name: Update symlink for service-specific configuration
+      file:
+        src: "/etc/openvpn/server.conf"
+        dest: "/etc/openvpn/{{ openvpn_server_name }}.conf"
+        state: link
+        force: true
+
+    - name: Validate OpenVPN configuration syntax
+      command: openvpn --config /etc/openvpn/{{ openvpn_server_name }}.conf --verb 1 --test-crypto
+      register: openvpn_config_test
+      failed_when: openvpn_config_test.rc > 1  # Allow warnings (rc=1), fail on errors (rc>1)
+      changed_when: false
+
+    - name: Display validation result
+      debug:
+        msg: |
+          OpenVPN configuration validation:
+          {% for line in openvpn_config_test.stdout_lines %}
+          {{ line }}
+          {% endfor %}
+          Return code: {{ openvpn_config_test.rc }} (0=success, 1=warnings, >1=errors)
+
+    - name: Restart OpenVPN service if config changed
+      systemd:
+        name: "openvpn@{{ openvpn_server_name }}"
+        state: restarted
+        daemon_reload: true
+      when: openvpn_config_test.rc <= 1
+
+    - name: Check OpenVPN service status
+      systemd:
+        name: "openvpn@{{ openvpn_server_name }}"
+      register: openvpn_service_status
+
+    - name: Display service status
+      debug:
+        msg: "OpenVPN service is {{ openvpn_service_status.status.ActiveState }}"
+
+  handlers:
+    - name: restart openvpn
+      systemd:
+        name: "openvpn@{{ openvpn_server_name }}"
+        state: restarted

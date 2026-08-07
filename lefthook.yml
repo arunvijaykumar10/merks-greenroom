@@ -1,0 +1,31 @@
+# Lefthook configuration for client-portal
+# https://github.com/evilmartians/lefthook
+
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      glob: "apps/client-portal/**/*.{js,jsx,ts,tsx}"
+      root: "apps/client-portal/"
+      run: pnpm lint
+      stage_fixed: true
+
+    format-check:
+      glob: "apps/client-portal/**/*.{js,jsx,ts,tsx,json,md}"
+      root: "apps/client-portal/"
+      run: pnpm fmt:check
+
+    typescript:
+      glob: "apps/client-portal/**/*.{ts,tsx}"
+      root: "apps/client-portal/"
+      run: pnpm tsc --noEmit
+
+pre-push:
+  commands:
+    # frontend-tests:
+    #   root: "apps/client-portal/"
+    #   run: pnpm test
+
+    frontend-build:
+      root: "apps/client-portal/"
+      run: pnpm build

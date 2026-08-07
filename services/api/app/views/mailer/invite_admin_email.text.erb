@@ -1,0 +1,24 @@
+Payroll Admin Invitation - Greenroom
+
+Hello <%= @user.first_name %>!
+
+<%= @inviter.first_name %> <%= @inviter.last_name %> has invited you to join <%= @company.name %> as a Payroll Admin on Greenroom.
+
+You already have a Greenroom account, so you can access the company immediately by logging in.
+
+What you can do as a Payroll Admin:
+- Manage payroll processing
+- Add and manage team members
+- Configure payroll settings
+- Generate reports
+
+View <%= @company.name %>: <%= @login_url %>
+
+If you have any questions, please contact <%= @inviter.first_name %> or our support team.
+
+Thank you for using Greenroom!
+
+Best regards,
+The Greenroom Team
+
+© 2025 Track C Payroll. All rights reserved.

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Onboarding Complete</title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="background-color: #f8f9fa; padding: 30px; border-radius: 8px;">
+    <h1 style="color: #28a745; margin-bottom: 20px;">Welcome to <%= @company_name %>!</h1>
+    
+    <p>Hello <%= @payee_name %>,</p>
+    
+    <p>Great news! Your onboarding process has been completed successfully. You are now set up as a <%= @payee.payee_type.humanize.downcase %> and ready to receive payments.</p>
+    
+    <div style="background-color: #d4edda; padding: 20px; border-radius: 6px; margin: 20px 0; border-left: 4px solid #28a745;">
+      <h3 style="color: #155724; margin-top: 0;">✓ Onboarding Complete</h3>
+      <p style="margin: 10px 0; color: #155724;">All required information and documents have been processed:</p>
+      <ul style="margin: 10px 0; color: #155724;">
+        <% case @payee.payee_type %>
+        <% when "employee" %>
+          <li>Personal information verified</li>
+          <li>Tax forms (W-4, I-9) processed</li>
+          <li>Payment method configured</li>
+          <li>Validation documents approved</li>
+        <% when "loanout" %>
+          <li>Business information verified</li>
+          <li>Tax forms (W-9) processed</li>
+          <li>Payment method configured</li>
+        <% else %>
+          <li>Contact information verified</li>
+          <li>Tax forms (W-9) processed</li>
+          <li>Payment method configured</li>
+        <% end %>
+      </ul>
+    </div>
+    
+    <div style="background-color: #e8f4fd; padding: 15px; border-radius: 6px; margin: 20px 0;">
+      <p style="margin: 0; color: #1e88e5;"><strong>Next Steps:</strong> You will receive payment notifications and updates via email. Please keep your contact information current.</p>
+    </div>
+    
+    <p>If you have any questions about your setup or need to update your information, please contact your HR representative.</p>
+    
+    <p>Welcome aboard!<br>
+    <strong><%= @company_name %> Team</strong></p>
+  </div>
+  
+  <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #666;">
+    <p>This is an automated message. Please do not reply directly to this email.</p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,84 @@
+# Ansible-specific .gitignore
+# This file covers patterns specific to the Ansible infrastructure directory
+
+# Cache and runtime files
+.ansible/
+*.retry
+ansible.log
+*.ansible.log
+
+# Vault password files (NEVER commit these!)
+.vault_pass
+.vault_password
+.ansible_vault_pass
+vault_pass
+vault_password
+
+# Facts cache
+ansible_facts_cache/
+fact_cache/
+*.fact_cache
+
+# SSH connection files
+.ssh/
+ssh_known_hosts
+.ssh_known_hosts
+
+# Ansible Galaxy cache (local downloads)
+roles/downloaded/
+roles/external/
+collections/ansible_collections/
+!collections/requirements.yml
+.galaxy_install_info
+
+# Molecule testing
+.molecule/
+molecule/*/.cache/
+molecule/*/pytestdebug.log
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+
+# Ansible lint
+.ansible-lint
+.ansible-lint-cache/
+
+# Generated client certificates and configs (if not managed properly)
+# Uncomment these if you don't want to track generated certs
+# roles/openvpn/files/clients/*.ovpn
+# roles/openvpn/files/clients/*.key
+# roles/openvpn/files/clients/*.crt
+
+# Temporary and backup files
+*.tmp
+*.temp
+*_backup_*
+*.backup
+hosts.backup
+*.inventory.backup
+
+# Local development files
+inventory.local.*
+group_vars/*/local.yml
+host_vars/*/local.yml
+vars/local.yml
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python cache (if any Python scripts are in ansible dir)
+__pycache__/
+*.pyc
+*.pyo
+
+/client_configs/
+*.retry
+/inventories/development/hosts.yml.backup.*
+/test-openvpn-fix.yml

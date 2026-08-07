@@ -1,0 +1,55 @@
+---
+# Common role default variables
+
+# Time synchronization configuration
+time_sync_enabled: true
+time_sync_service: "chrony"
+
+# AWS Time Sync Service - available to all EC2 instances
+# 169.254.169.123 is the AWS Time Sync Service
+aws_ntp_servers:
+  - "169.254.169.123"
+
+# Fallback NTP servers (AWS public NTP pool)
+fallback_ntp_servers:
+  - "0.amazon.pool.ntp.org"
+  - "1.amazon.pool.ntp.org"
+  - "2.amazon.pool.ntp.org"
+  - "3.amazon.pool.ntp.org"
+
+# Combined NTP servers list (AWS Time Sync first, then fallbacks)
+ntp_servers: "{{ aws_ntp_servers + fallback_ntp_servers }}"
+
+# Timezone configuration
+timezone: "UTC"
+
+# Package updates
+common_packages_update_cache: true
+common_packages_upgrade: false
+
+# Essential packages for all servers
+common_packages:
+  - curl
+  - wget
+  - unzip
+  - htop
+  - vim
+  - git
+  - jq
+  - chrony
+  - build-essential
+  - ca-certificates
+
+# Mise verification configuration (installation handled by user_data)
+mise_install_enabled: true  # Enable verification tasks
+mise_binary_paths:  # Possible locations for mise binary
+  - "/usr/bin/mise"        # apt installation location
+  - "/usr/local/bin/mise"  # GitHub fallback location
+mise_config_dir: "/home/ubuntu/.local/share/mise"  # User-specific mise data directory
+mise_python_version: "3.13.5"  # Expected Python version (installed via user_data)
+mise_user: "ubuntu"  # User that owns mise installation
+
+# Security packages
+security_packages:
+  - unattended-upgrades
+  - logrotate

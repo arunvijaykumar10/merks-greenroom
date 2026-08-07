@@ -1,0 +1,24 @@
+default: &default
+  dispatchers:
+    - polling_interval: 5
+      batch_size: 100
+  workers:
+    - queues: "*"
+      threads: 3
+      processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
+      polling_interval: 1
+
+# Development environment - inherits default settings
+# Uses lower concurrency for local development
+development:
+  <<: *default
+
+# Test environment - inherits default settings
+# Minimal concurrency for faster test execution
+test:
+  <<: *default
+
+# Production environment - inherits default settings
+# Concurrency controlled via JOB_CONCURRENCY environment variable
+production:
+  <<: *default

@@ -1,0 +1,49 @@
+---
+# Firewall Configuration Tasks
+
+- name: Enable IP forwarding
+  sysctl:
+    name: net.ipv4.ip_forward
+    value: '1'
+    state: present
+    sysctl_set: true
+    reload: true
+
+- name: Install iptables and dependencies
+  package:
+    name:
+      - iptables
+      - iptables-persistent
+    state: present
+
+- name: Generate complete iptables rules for OpenVPN
+  template:
+    src: iptables-rules.v4.j2
+    dest: /etc/iptables/rules.v4
+    mode: '0644'
+    owner: root
+    group: root
+    backup: true
+  notify: restart iptables
+
+- name: Create iptables startup script
+  template:
+    src: iptables-restore.j2
+    dest: "/etc/network/if-pre-up.d/iptables"
+    mode: '0755'
+    owner: root
+    group: root
+
+- name: Apply iptables rules immediately
+  command: iptables-restore /etc/iptables/rules.v4
+  changed_when: false
+  ignore_errors: true  # In case rules are already applied
+
+- name: Open OpenVPN port in UFW (if UFW is installed)
+  ufw:
+    rule: allow
+    port: "{{ openvpn_port }}"
+    proto: "{{ openvpn_protocol }}"
+    comment: "OpenVPN server"
+  when: ansible_facts.packages['ufw'] is defined
+  ignore_errors: true

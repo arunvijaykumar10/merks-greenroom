@@ -1,0 +1,60 @@
+---
+# Common server setup tasks
+
+- name: Display common role information
+  debug:
+    msg: |
+      Applying common server configuration:
+      - Time sync: {{ time_sync_enabled }}
+      - NTP servers: {{ ntp_servers[:2] | join(', ') }}...
+      - Timezone: {{ timezone }}
+      - Essential packages: {{ common_packages | length }} packages
+
+- name: Update package cache
+  apt:
+    update_cache: true
+    cache_valid_time: 3600
+  when: common_packages_update_cache | bool
+  become: true
+
+- name: Install essential packages
+  apt:
+    name: "{{ common_packages }}"
+    state: present
+  become: true
+
+- name: Install security packages
+  apt:
+    name: "{{ security_packages }}"
+    state: present
+  become: true
+
+- name: Set timezone
+  timezone:
+    name: "{{ timezone }}"
+  become: true
+  notify: restart time sync service
+
+- name: Include time synchronization tasks
+  include_tasks: time-sync.yml
+  when: time_sync_enabled | bool
+
+- name: Include mise verification tasks
+  include_tasks: mise-setup.yml
+  when: mise_install_enabled | bool
+
+- name: Ensure unattended upgrades are configured
+  lineinfile:
+    path: /etc/apt/apt.conf.d/20auto-upgrades
+    regexp: '^APT::Periodic::Update-Package-Lists'
+    line: 'APT::Periodic::Update-Package-Lists "1";'
+    create: true
+  become: true
+
+- name: Configure unattended upgrades for security updates only
+  lineinfile:
+    path: /etc/apt/apt.conf.d/20auto-upgrades
+    regexp: '^APT::Periodic::Unattended-Upgrade'
+    line: 'APT::Periodic::Unattended-Upgrade "1";'
+    create: true
+  become: true

@@ -1,0 +1,139 @@
+name: Deploy Backend
+on:
+  push:
+    branches: [main, staging]
+    paths: ['services/**']
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+        - dev
+        - staging
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        environment: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', github.event.inputs.environment)) || (github.ref == 'refs/heads/main' && fromJSON('["dev"]') || fromJSON('["staging"]')) }}
+    
+    environment: ${{ matrix.environment }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      
+      - name: Build and push API Docker image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: greenroom-api
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG -f services/api/Dockerfile services/api
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+          docker tag $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.environment }}-latest
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.environment }}-latest
+      
+      - name: Download task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition greenroom-api-${{ matrix.environment }} \
+            --query taskDefinition > task-definition.json
+      
+      - name: Update API container image in task definition
+        id: task-def-api
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: greenroom-api
+          image: ${{ steps.login-ecr.outputs.registry }}/greenroom-api:${{ github.sha }}
+      
+      - name: Update Sidekiq container image in task definition
+        id: task-def-sidekiq
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def-api.outputs.task-definition }}
+          container-name: greenroom-sidekiq
+          image: ${{ steps.login-ecr.outputs.registry }}/greenroom-api:${{ github.sha }}
+      
+      - name: Deploy API to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def-sidekiq.outputs.task-definition }}
+          service: greenroom-api-service-${{ matrix.environment }}
+          cluster: greenroom-cluster-${{ matrix.environment }}
+          wait-for-service-stability: true
+      
+      - name: Deploy Sidekiq to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def-sidekiq.outputs.task-definition }}
+          service: greenroom-sidekiq-service-${{ matrix.environment }}
+          cluster: greenroom-cluster-${{ matrix.environment }}
+          wait-for-service-stability: true
+      
+      - name: Run database migrations
+        run: |
+          TASK_ARN=$(aws ecs run-task \
+            --cluster greenroom-cluster-${{ matrix.environment }} \
+            --task-definition greenroom-migrations-${{ matrix.environment }} \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ vars.SUBNET_IDS }}],securityGroups=[${{ vars.SECURITY_GROUP_ID }}],assignPublicIp=ENABLED}" \
+            --launch-type FARGATE \
+            --overrides '{"containerOverrides":[{"name":"greenroom-migrations","command":["bundle","exec","rails","db:migrate"]}]}' \
+            --query 'tasks[0].taskArn' \
+            --output text)
+          
+          echo "Migration task ARN: $TASK_ARN"
+          
+          # Wait for migration task to complete
+          aws ecs wait tasks-stopped --cluster greenroom-cluster-${{ matrix.environment }} --tasks $TASK_ARN
+          
+          # Check if migration was successful
+          EXIT_CODE=$(aws ecs describe-tasks --cluster greenroom-cluster-${{ matrix.environment }} --tasks $TASK_ARN --query 'tasks[0].containers[0].exitCode' --output text)
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "Database migration failed with exit code: $EXIT_CODE"
+            exit 1
+          fi
+          echo "Database migration completed successfully"
+      
+      - name: Health check
+        run: |
+          # Wait for service to be healthy
+          sleep 30
+          
+          # Check API health endpoint
+          API_URL="https://api-${{ matrix.environment }}.greenroom.tabletoplabs.studio"
+          if [ "${{ matrix.environment }}" = "dev" ]; then
+            API_URL="https://api.greenroom-dev.tabletoplabs.studio"
+          fi
+          
+          HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" $API_URL/up)
+          if [ "$HEALTH_STATUS" != "200" ]; then
+            echo "Health check failed. API returned status: $HEALTH_STATUS"
+            exit 1
+          fi
+          echo "Health check passed"
+      
+      - name: Deployment Summary
+        run: |
+          echo "## Backend Deployment Complete" >> $GITHUB_STEP_SUMMARY
+          echo "- **Environment**: ${{ matrix.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Image Tag**: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **ECR Repository**: greenroom-api" >> $GITHUB_STEP_SUMMARY
+          echo "- **ECS Cluster**: greenroom-cluster-${{ matrix.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Services Updated**: API, Sidekiq" >> $GITHUB_STEP_SUMMARY
+          echo "- **Database**: Migrations completed" >> $GITHUB_STEP_SUMMARY

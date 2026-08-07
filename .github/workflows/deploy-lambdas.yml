@@ -1,0 +1,171 @@
+name: Deploy Lambdas
+on:
+  push:
+    branches: [main, staging]
+    paths: ['lambdas/**']
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+        - dev
+        - staging
+      lambda_function:
+        description: 'Specific Lambda function to deploy (optional - deploys all if not specified)'
+        required: false
+        type: string
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      lambda-functions: ${{ steps.changes.outputs.lambdas }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      
+      - name: Detect changed Lambda functions
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.lambda_function }}" ]; then
+            # Deploy specific function if specified in manual trigger
+            echo "lambdas=[\"${{ github.event.inputs.lambda_function }}\"]" >> $GITHUB_OUTPUT
+          else
+            # Detect changed functions from git diff
+            CHANGED_DIRS=$(git diff --name-only HEAD~1 HEAD -- lambdas/ | cut -d'/' -f1-2 | sort -u | sed 's|lambdas/||' | jq -R -s -c 'split("\n")[:-1]')
+            if [ "$CHANGED_DIRS" = "[]" ]; then
+              # If no changes detected, deploy all functions (fallback)
+              ALL_DIRS=$(find lambdas -mindepth 2 -maxdepth 2 -type d | sed 's|lambdas/||' | jq -R -s -c 'split("\n")[:-1]')
+              echo "lambdas=$ALL_DIRS" >> $GITHUB_OUTPUT
+            else
+              echo "lambdas=$CHANGED_DIRS" >> $GITHUB_OUTPUT
+            fi
+          fi
+
+  deploy:
+    needs: detect-changes
+    runs-on: ubuntu-latest
+    if: needs.detect-changes.outputs.lambda-functions != '[]'
+    strategy:
+      matrix:
+        environment: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', github.event.inputs.environment)) || (github.ref == 'refs/heads/main' && fromJSON('["dev"]') || fromJSON('["staging"]')) }}
+        lambda-function: ${{ fromJSON(needs.detect-changes.outputs.lambda-functions) }}
+    
+    environment: ${{ matrix.environment }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Check if Lambda function exists
+        id: check-lambda
+        run: |
+          if [ -d "lambdas/${{ matrix.lambda-function }}" ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+            echo "Lambda function lambdas/${{ matrix.lambda-function }} exists"
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+            echo "Lambda function lambdas/${{ matrix.lambda-function }} does not exist"
+          fi
+      
+      - uses: actions/setup-python@v4
+        if: steps.check-lambda.outputs.exists == 'true'
+        with:
+          python-version: '3.11'
+      
+      - name: Build Lambda function
+        if: steps.check-lambda.outputs.exists == 'true'
+        working-directory: lambdas/${{ matrix.lambda-function }}
+        run: |
+          # Create build directory
+          mkdir -p build
+          
+          # Copy source code
+          cp -r src/* build/
+          
+          # Install dependencies if requirements.txt exists
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt -t build/
+          fi
+          
+          # Create deployment package
+          cd build
+          zip -r ../lambda-${{ matrix.lambda-function }}.zip .
+          cd ..
+          
+          echo "Package size: $(du -h lambda-${{ matrix.lambda-function }}.zip | cut -f1)"
+      
+      - name: Configure AWS credentials
+        if: steps.check-lambda.outputs.exists == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      
+      - name: Deploy Lambda function
+        if: steps.check-lambda.outputs.exists == 'true'
+        working-directory: lambdas/${{ matrix.lambda-function }}
+        run: |
+          FUNCTION_NAME="greenroom-$(echo ${{ matrix.lambda-function }} | tr '/' '-')-${{ matrix.environment }}"
+          
+          echo "Deploying to function: $FUNCTION_NAME"
+          
+          # Update function code
+          aws lambda update-function-code \
+            --function-name $FUNCTION_NAME \
+            --zip-file fileb://lambda-${{ matrix.lambda-function }}.zip
+          
+          # Wait for update to complete
+          aws lambda wait function-updated --function-name $FUNCTION_NAME
+          
+          # Update function configuration if needed
+          if [ -f lambda-config.json ]; then
+            aws lambda update-function-configuration \
+              --function-name $FUNCTION_NAME \
+              --cli-input-json file://lambda-config.json
+          fi
+          
+          echo "Successfully deployed $FUNCTION_NAME"
+      
+      - name: Test Lambda function
+        if: steps.check-lambda.outputs.exists == 'true'
+        run: |
+          FUNCTION_NAME="greenroom-$(echo ${{ matrix.lambda-function }} | tr '/' '-')-${{ matrix.environment }}"
+          
+          # Invoke function with test payload if test-payload.json exists
+          if [ -f "lambdas/${{ matrix.lambda-function }}/test-payload.json" ]; then
+            echo "Testing Lambda function with test payload..."
+            RESULT=$(aws lambda invoke \
+              --function-name $FUNCTION_NAME \
+              --payload file://lambdas/${{ matrix.lambda-function }}/test-payload.json \
+              --log-type Tail \
+              response.json)
+            
+            echo "Invocation result: $RESULT"
+            
+            # Check for errors
+            if echo "$RESULT" | grep -q '"FunctionError"'; then
+              echo "Lambda function test failed!"
+              cat response.json
+              exit 1
+            fi
+            
+            echo "Lambda function test passed"
+          else
+            echo "No test payload found, skipping function test"
+          fi
+      
+      - name: Deployment Summary
+        if: steps.check-lambda.outputs.exists == 'true'
+        run: |
+          FUNCTION_NAME="greenroom-$(echo ${{ matrix.lambda-function }} | tr '/' '-')-${{ matrix.environment }}"
+          
+          echo "## Lambda Deployment Complete" >> $GITHUB_STEP_SUMMARY
+          echo "- **Function**: ${{ matrix.lambda-function }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Environment**: ${{ matrix.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **AWS Function Name**: $FUNCTION_NAME" >> $GITHUB_STEP_SUMMARY
+          echo "- **Package Size**: $(du -h lambdas/${{ matrix.lambda-function }}/lambda-${{ matrix.lambda-function }}.zip | cut -f1)" >> $GITHUB_STEP_SUMMARY

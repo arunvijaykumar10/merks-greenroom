@@ -1,0 +1,40 @@
+---
+# Development Environment Global Variables
+
+# Environment settings
+deployment_environment: development
+deployment_user: ubuntu
+ansible_user: ubuntu
+
+# Timezone
+server_timezone: UTC
+
+# SSH settings
+ansible_ssh_common_args: '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+
+# Common packages for all servers
+common_packages:
+  - htop
+  - vim
+  - curl
+  - wget
+  - unzip
+  - git
+  - net-tools
+  - tcpdump
+  - iptables-persistent
+
+# Firewall settings
+firewall_enabled: true
+firewall_default_input_policy: DROP
+firewall_default_forward_policy: DROP
+firewall_default_output_policy: ACCEPT
+
+# Logging
+log_rotation_enabled: true
+log_retention_days: 7
+
+# Security settings
+disable_root_login: true
+password_authentication: false
+permit_empty_passwords: false

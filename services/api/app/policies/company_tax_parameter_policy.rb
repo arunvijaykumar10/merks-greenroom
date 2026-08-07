@@ -1,0 +1,2 @@
+class CompanyTaxParameterPolicy < CompanyScopedPolicy
+end

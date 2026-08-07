@@ -1,0 +1,96 @@
+---
+# OpenVPN Role Default Variables
+
+# Basic OpenVPN configuration
+openvpn_enabled: true
+openvpn_server_name: "openvpn-server"
+openvpn_port: 1443
+openvpn_protocol: "udp"
+openvpn_dev: "tun"
+
+# Network configuration
+openvpn_network: "10.8.0.0"
+openvpn_netmask: "255.255.255.0"
+openvpn_server_ip: "10.8.0.1"
+
+# Encryption and security
+openvpn_ca_key_size: 2048
+openvpn_key_size: 2048
+openvpn_dh_key_size: 2048
+openvpn_cipher: "AES-256-GCM"
+openvpn_auth: "SHA256"
+openvpn_tls_auth: true
+openvpn_tls_version_min: "1.2"
+openvpn_compression: false  # Disabled for security (compression can be exploited)
+
+# Client configuration
+openvpn_client_to_client: false
+openvpn_duplicate_cn: false
+openvpn_max_clients: 100
+
+# Routing Configuration
+openvpn_redirect_gateway: false  # Changed to false for split tunneling by default
+openvpn_push_routes: []
+openvpn_push_dns: []
+
+# Split Tunneling Configuration
+openvpn_split_tunneling: true
+openvpn_route_vpn_traffic_only: true  # Only route VPN-specific traffic through tunnel
+
+# Specific routes to push through VPN (for split tunneling)
+openvpn_vpn_routes:
+  - "10.0.0.0 255.255.0.0"    # VPC CIDR
+  - "172.16.0.0 255.240.0.0"  # Common private networks (optional)
+  - "192.168.0.0 255.255.0.0" # Common private networks (optional)
+
+# Advanced routing options
+openvpn_route_nopull: false  # Client-side: don't accept routes from server
+openvpn_route_gateway: ""    # Custom gateway for specific routes
+
+# Certificate configuration
+openvpn_ca_expire: 3650
+openvpn_key_expire: 3650
+openvpn_crl_days: 3650
+
+# Certificate information
+openvpn_key_country: "US"
+openvpn_key_province: "CA"
+openvpn_key_city: "San Francisco"
+openvpn_key_org: "Organization"
+openvpn_key_email: "admin@example.com"
+openvpn_key_ou: "IT Department"
+openvpn_server_common_name: "{{ openvpn_server_name }}"
+
+# Directories
+openvpn_base_dir: "/etc/openvpn"
+openvpn_key_dir: "{{ openvpn_base_dir }}/keys"
+openvpn_log_dir: "/var/log/openvpn"
+
+# Logging
+openvpn_log_level: 3
+openvpn_log_file: "{{ openvpn_log_dir }}/openvpn.log"
+openvpn_status_file: "{{ openvpn_log_dir }}/openvpn-status.log"
+
+# User and group (overridden by OS-specific vars)
+openvpn_user: "openvpn"
+openvpn_group: "openvpn"
+
+# Service configuration
+openvpn_service_name: "openvpn@{{ openvpn_server_name }}"
+openvpn_service_enabled: true
+
+# Firewall rules
+openvpn_firewall_rules:
+  - { port: "{{ openvpn_port }}", protocol: "{{ openvpn_protocol }}", source: "0.0.0.0/0" }
+
+# Easy-RSA configuration
+easyrsa_version: "3.1.2"
+easyrsa_url: "https://github.com/OpenVPN/easy-rsa/releases/download/v{{ easyrsa_version }}/EasyRSA-{{ easyrsa_version }}.tgz"
+easyrsa_dir: "/etc/openvpn/easy-rsa"
+
+# Package names (distribution specific)
+openvpn_packages:
+  - openvpn
+  - openssl
+  - iptables
+  - iptables-persistent

@@ -1,0 +1,13 @@
+Hi Admin,
+
+This is a reminder that payroll processing is due for <%= @company_name %>. You are receiving this message because payroll notifications are enabled for your account.
+
+Pay Period: <%= @period_start&.strftime("%B %d") %> – <%= @period_end&.strftime("%B %d, %Y") %>
+Payday: <%= @payday.strftime("%B %d, %Y") %> (<%= @days_remaining %> days remaining)
+
+Please sign in to Greenroom and complete the payroll run to ensure timely payment to all payees.
+
+This reminder has also been sent to all company administrators for visibility.
+
+Thank you,
+Greenroom Payroll Team

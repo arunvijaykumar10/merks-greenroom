@@ -1,0 +1,23 @@
+# Default cache configuration shared across all environments
+# Uses solid_cache adapter for production, memory store for dev/test
+default: &default
+  store_options:
+    # Cap age of oldest cache entry to fulfill retention policies
+    # max_age: <%= 60.days.to_i %>
+    # Maximum cache size in bytes (256 MB)
+    max_size: <%= 256.megabytes %>
+    # Namespace to prevent cache key collisions between environments
+    namespace: <%= Rails.env %>
+
+development:
+  adapter: memory_store
+  <<: *default
+
+test:
+  adapter: memory_store
+  <<: *default
+
+production:
+  adapter: solid_cache
+  database: cache
+  <<: *default

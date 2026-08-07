@@ -1,0 +1,21 @@
+<h2>Prepay Notification</h2>
+
+<p>Dear <%= @payee.full_name %>,</p>
+
+<p><strong>The due date is <%= @pay_by_date.strftime('%B %d, %Y') %>!</strong></p>
+
+<h3>Paid Months Summary</h3>
+<ul>
+<% @paid_months.each do |month| %>
+  <li><%= month[:month] %> - $<%= number_with_delimiter(month[:amount]) %></li>
+<% end %>
+</ul>
+
+<h3>Year-End Summary</h3>
+<p>Total Amount: $<%= number_with_delimiter(@year_summary[:total_amount]) %></p>
+<p>Total Months: <%= @year_summary[:total_months] %></p>
+
+<p>Please ensure payment is submitted by the due date to ensure tax documents match the amount actually paid and avoid manual 1099 generation.</p>
+
+<p>Best regards,<br>
+The Greenroom Team</p>

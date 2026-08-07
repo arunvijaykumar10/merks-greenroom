@@ -1,0 +1,78 @@
+---
+# VPN Servers Configuration for Development
+
+# OpenVPN specific settings
+openvpn_enabled: true
+openvpn_ca_key_size: 2048
+openvpn_key_size: 2048
+openvpn_dh_key_size: 2048
+openvpn_compression: false  # Disabled for security (compression can be exploited)
+openvpn_cipher: "AES-256-GCM"
+openvpn_auth: "SHA256"
+openvpn_tls_auth: true
+openvpn_tls_version_min: "1.2"
+
+# Client configuration
+openvpn_client_to_client: false
+openvpn_duplicate_cn: false
+openvpn_max_clients: 10
+
+# Routing and gateway - Split Tunneling Configuration
+openvpn_redirect_gateway: false  # Disable full tunneling for split tunneling
+openvpn_split_tunneling: true
+openvpn_route_vpn_traffic_only: true
+
+# Routes to push through VPN (only internal networks)
+openvpn_push_routes:
+  - "10.0.0.0 255.255.0.0"  # VPC CIDR for private access
+
+# VPN-specific routes (alternative to push_routes for clarity)
+openvpn_vpn_routes:
+  - "10.0.0.0 255.255.0.0"        # AWS VPC CIDR
+  - "169.254.169.253 255.255.255.255"  # AWS metadata service
+  - "10.8.0.0 255.255.255.0"     # OpenVPN network itself
+
+# DNS settings for OpenVPN clients
+openvpn_push_dns:
+  - "10.0.0.2"   # VPC DNS resolver (standard AWS VPC DNS at base+2)
+  - "8.8.8.8"    # Google DNS (fallback for external queries)
+openvpn_push_domain: "greenroom-dev.internal"
+# Note: openvpn_dhcp_options removed to avoid DNS conflicts - using openvpn_push_dns instead
+
+# Certificate settings
+openvpn_ca_expire: 3650  # 10 years
+openvpn_key_expire: 3650  # 10 years
+openvpn_crl_days: 3650
+
+# Key and certificate information
+openvpn_key_country: "US"
+openvpn_key_province: "CA"
+openvpn_key_city: "San Francisco"
+openvpn_key_org: "Tabletop Labs"
+openvpn_key_email: "admin@tabletoplabs.ai"
+openvpn_key_ou: "DevOps"
+
+# Server certificate name
+openvpn_server_common_name: "{{ openvpn_server_name }}"
+
+# Revocation list
+openvpn_crl_verify: true
+
+# Logging
+openvpn_log_level: 3
+openvpn_log_file: "/var/log/openvpn/openvpn.log"
+openvpn_status_file: "/var/log/openvpn/openvpn-status.log"
+
+# Firewall rules for OpenVPN
+openvpn_firewall_rules:
+  - { port: "{{ openvpn_port }}", protocol: "{{ openvpn_protocol }}", source: "0.0.0.0/0" }
+  - { port: "22", protocol: "tcp", source: "0.0.0.0/0" }  # SSH access
+
+# Security note: Using non-standard port 1443 instead of default 1194 for security through obscurity
+
+# Split Tunneling Benefits:
+# - Better performance (internet traffic doesn't go through VPN)
+# - Reduced VPN server load and bandwidth costs
+# - Access to local resources (printers, file shares) while connected
+# - Only internal/sensitive traffic is routed securely through VPN
+# - Compliance with security policies without impacting user experience

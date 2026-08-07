@@ -1,0 +1,88 @@
+---
+# OpenVPN Service Management Tasks
+
+- name: Reload systemd daemon
+  systemd:
+    daemon_reload: true
+  become: true
+
+- name: Validate OpenVPN configuration syntax
+  command: openvpn --config {{ openvpn_base_dir }}/{{ openvpn_server_name }}.conf --verb 1 --test-crypto
+  register: openvpn_config_test
+  failed_when: openvpn_config_test.rc > 1  # Allow warnings (rc=1), fail on errors (rc>1)
+  changed_when: false
+  become: true
+
+- name: Display configuration validation result
+  debug:
+    msg: |
+      OpenVPN configuration validation:
+      {% for line in openvpn_config_test.stdout_lines %}
+      {{ line }}
+      {% endfor %}
+      Return code: {{ openvpn_config_test.rc }} (0=success, 1=warnings, >1=errors)
+
+- name: Enable and start OpenVPN service
+  systemd:
+    name: "{{ openvpn_service_name }}"
+    enabled: "{{ openvpn_service_enabled }}"
+    state: started
+    daemon_reload: true
+  become: true
+  register: openvpn_start_result
+
+- name: Show service logs if startup failed
+  command: journalctl -u {{ openvpn_service_name }} --no-pager --lines 20
+  register: openvpn_logs
+  when: openvpn_start_result.failed | default(false)
+  become: true
+
+- name: Display OpenVPN service logs on failure
+  debug:
+    msg: "{{ openvpn_logs.stdout_lines }}"
+  when: openvpn_start_result.failed | default(false)
+
+- name: Check OpenVPN service status
+  systemd:
+    name: "{{ openvpn_service_name }}"
+  register: openvpn_service_status
+
+- name: Display OpenVPN service status
+  debug:
+    msg: "OpenVPN service is {{ openvpn_service_status.status.ActiveState }}"
+
+- name: Verify OpenVPN port is listening
+  shell: ss -ulnp | grep ":{{ openvpn_port }}"
+  register: openvpn_port_check
+  retries: 3
+  delay: 2
+  until: openvpn_port_check.rc == 0
+  when: openvpn_service_status.status.ActiveState == "active"
+  changed_when: false
+
+- name: Display port listening confirmation
+  debug:
+    msg: "✅ OpenVPN successfully listening on UDP port {{ openvpn_port }}"
+  when: openvpn_service_status.status.ActiveState == "active"
+
+- name: Verify OpenVPN process is running
+  command: pgrep -f openvpn
+  register: openvpn_process
+  changed_when: false
+  failed_when: openvpn_process.rc != 0
+
+- name: Create OpenVPN status check script
+  template:
+    src: check-openvpn.sh.j2
+    dest: "/usr/local/bin/check-openvpn.sh"
+    mode: '0755'
+    owner: root
+    group: root
+
+- name: Add OpenVPN health check to cron
+  cron:
+    name: "OpenVPN health check"
+    minute: "*/5"
+    job: "/usr/local/bin/check-openvpn.sh"
+    user: root
+    state: present

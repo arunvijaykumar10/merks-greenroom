@@ -1,0 +1,170 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+
+jobs:
+  frontend-ci:
+    runs-on: ubuntu-latest
+    if: contains(github.event.head_commit.modified, 'apps/') || github.event_name == 'pull_request'
+    defaults:
+      run:
+        working-directory: apps/client-portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 9
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Run linting
+        run: pnpm run lint
+
+      - name: Check formatting
+        run: pnpm run fm:check
+
+      - name: TypeScript check
+        run: pnpm run build
+
+      - name: Run tests
+        run: pnpm run test
+
+  backend-ci:
+    runs-on: ubuntu-latest
+    if: contains(github.event.head_commit.modified, 'services/') || github.event_name == 'pull_request'
+    services:
+      postgres:
+        image: postgres:17.4-alpine3.21
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: grm12345
+          POSTGRES_DB: gr_api_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      valkey:
+        image: valkey/valkey
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    defaults:
+      run:
+        working-directory: services/api
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+          bundler-cache: true
+          working-directory: services/api
+
+      - name: Install dependencies
+        run: bundle install
+
+      - name: Run Rubocop
+        run: bundle exec rubocop
+
+      - name: Run Brakeman security scan
+        run: bundle exec brakeman --no-pager
+
+      - name: Setup database
+        env:
+          RAILS_ENV: test
+          CI: true
+          RAILS_SECRET_KEY_BASE: ${{ secrets.RAILS_SECRET_KEY_BASE }}
+          GR_API_DATABASE_HOST: localhost
+          GR_API_DATABASE_PORT: 5432
+          GR_API_DATABASE_NAME: gr_api_test
+          GR_API_DATABASE_USER: postgres
+          GR_API_DATABASE_PASSWORD: grm12345
+          GR_REDIS_CACHE_HOST: localhost
+          GR_REDIS_CACHE_PORT: 6379
+          GR_REDIS_CACHE_DB: 0
+          GR_REDIS_SIDEKIQ_HOST: localhost
+          GR_REDIS_SIDEKIQ_PORT: 6379
+          GR_REDIS_SIDEKIQ_DB: 1
+        run: bundle exec rails db:setup
+
+      - name: Run tests
+        env:
+          RAILS_ENV: test
+          CI: true
+          RAILS_SECRET_KEY_BASE: ${{ secrets.RAILS_SECRET_KEY_BASE }}
+          GR_API_DATABASE_HOST: localhost
+          GR_API_DATABASE_PORT: 5432
+          GR_API_DATABASE_NAME: gr_api_test
+          GR_API_DATABASE_USER: postgres
+          GR_API_DATABASE_PASSWORD: grm12345
+          GR_REDIS_CACHE_HOST: localhost
+          GR_REDIS_CACHE_PORT: 6379
+          GR_REDIS_CACHE_DB: 0
+          GR_REDIS_SIDEKIQ_HOST: localhost
+          GR_REDIS_SIDEKIQ_PORT: 6379
+          GR_REDIS_SIDEKIQ_DB: 1
+        run: bundle exec rspec --format documentation
+
+  lambda-ci:
+    runs-on: ubuntu-latest
+    if: contains(github.event.head_commit.modified, 'lambdas/') || github.event_name == 'pull_request'
+    strategy:
+      matrix:
+        lambda: [auth/pre-signup] #, notifications, data-processing, webhooks, scheduled]
+
+    defaults:
+      run:
+        working-directory: lambdas/${{ matrix.lambda }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check if Lambda directory exists
+        id: check-lambda
+        run: |
+          if [ -d "lambdas/${{ matrix.lambda }}" ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+        working-directory: .
+
+      - name: Install dependencies
+        if: steps.check-lambda.outputs.exists == 'true'
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+          if [ -f requirements-dev.txt ]; then
+            pip install -r requirements-dev.txt
+          fi
+
+      - name: Quality check with ruff
+        if: steps.check-lambda.outputs.exists == 'true'
+        run: npm run quality
+
+      - name: Test with pytest
+        if: steps.check-lambda.outputs.exists == 'true'
+        run: npm run test

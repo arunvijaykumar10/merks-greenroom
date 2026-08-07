@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complete Your Onboarding</title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="background-color: #f8f9fa; padding: 30px; border-radius: 8px;">
+    <h1 style="color: #2c3e50; margin-bottom: 20px;">Action Required: Complete Your Onboarding</h1>
+    
+    <p>Hello <%= @payee_name %>,</p>
+    
+    <p>You've been added as a <%= @payee.payee_type.humanize.downcase %> for <strong><%= @company_name %></strong>. To begin receiving payments, please complete your onboarding process.</p>
+    
+    <div style="background-color: #e8f4fd; padding: 20px; border-radius: 6px; margin: 20px 0;">
+      <h3 style="color: #1e88e5; margin-top: 0;">What you need to complete:</h3>
+      <ul style="margin: 10px 0;">
+        <% case @payee.payee_type %>
+        <% when "employee" %>
+          <li>Personal information and contact details</li>
+          <li>Tax information (W-4 form)</li>
+          <li>Employment eligibility verification (I-9 form)</li>
+          <li>Payment method setup</li>
+          <li>Upload validation documents</li>
+        <% when "loanout" %>
+          <li>Business information</li>
+          <li>Tax information (W-9 form)</li>
+          <li>Payment method setup</li>
+        <% else %>
+          <li>Contact information</li>
+          <li>Tax information (W-9 form)</li>
+          <li>Payment method setup</li>
+        <% end %>
+      </ul>
+    </div>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="<%= @onboarding_url %>" 
+         style="background-color: #28a745; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
+        Complete Onboarding Now
+      </a>
+    </div>
+    
+    <div style="background-color: #fff3cd; padding: 15px; border-radius: 6px; margin: 20px 0;">
+      <p style="margin: 0; color: #856404;"><strong>Important:</strong> Please complete your onboarding within 7 days to avoid any delays in payment processing.</p>
+    </div>
+    
+    <p>If you have any questions or need assistance, please contact your HR representative or reply to this email.</p>
+    
+    <p>Thank you,<br>
+    <strong><%= @company_name %> Team</strong></p>
+  </div>
+  
+  <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #666;">
+    <p>This is an automated message. Please do not reply directly to this email.</p>
+  </div>
+</body>
+</html>

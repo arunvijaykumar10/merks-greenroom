@@ -1,0 +1,74 @@
+# OpenVPN Client Configuration for {{ client_name }}
+# This file is managed by Ansible - Do not edit manually
+# Split Tunneling: {{ 'Enabled' if openvpn_split_tunneling and not openvpn_redirect_gateway else 'Disabled' }}
+
+client
+dev {{ openvpn_dev }}
+proto {{ openvpn_protocol }}
+remote {{ ansible_default_ipv4.address }} {{ openvpn_port }}
+
+# If hostname/FQDN is available, use that instead
+{% if ansible_fqdn is defined and ansible_fqdn != ansible_hostname %}
+;remote {{ ansible_fqdn }} {{ openvpn_port }}
+{% endif %}
+
+resolv-retry infinite
+nobind
+persist-key
+persist-tun
+
+# Security
+cipher {{ openvpn_cipher }}
+auth {{ openvpn_auth }}
+remote-cert-tls server
+
+# Compression
+{% if openvpn_compression %}
+compress {{ openvpn_compression }}
+{% endif %}
+
+# Split tunneling configuration
+{% if openvpn_split_tunneling and not openvpn_redirect_gateway %}
+# Split tunneling enabled - only route VPN-specific traffic through tunnel
+route-nopull  # Don't accept all routes from server
+{% for route in openvpn_vpn_routes %}
+route {{ route }}
+{% endfor %}
+{% for route in openvpn_push_routes %}
+route {{ route }}
+{% endfor %}
+
+# DNS for VPN domains only
+script-security 2
+{% else %}
+# Full tunneling mode - all traffic goes through VPN
+{% endif %}
+
+# Logging
+verb 3
+mute 20
+
+# Embedded certificates and keys
+<ca>
+{{ lookup('file', easyrsa_dir + '/pki/ca.crt') }}
+</ca>
+
+<cert>
+{{ lookup('file', easyrsa_dir + '/pki/issued/' + client_name + '.crt') }}
+</cert>
+
+<key>
+{{ lookup('file', easyrsa_dir + '/pki/private/' + client_name + '.key') }}
+</key>
+
+{% if openvpn_tls_auth %}
+<tls-auth>
+{{ lookup('file', openvpn_key_dir + '/ta.key') }}
+</tls-auth>
+key-direction 1
+{% endif %}
+
+# Configuration Summary:
+# Server: {{ ansible_fqdn | default(ansible_default_ipv4.address) }}:{{ openvpn_port }}/{{ openvpn_protocol | upper }}
+# Tunneling Mode: {{ 'Split Tunneling (VPC only)' if (openvpn_split_tunneling and not openvpn_redirect_gateway) else 'Full Tunneling (All traffic)' }}
+# Security: {{ openvpn_cipher }} / {{ openvpn_auth }}{% if openvpn_tls_auth %} / TLS-Auth{% endif %}
